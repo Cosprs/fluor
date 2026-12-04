@@ -3,9 +3,11 @@
   fluor                      the project in the current folder
   fluor --root ~/code/app    another project
   fluor --demo               the simulated sample data, no sessions needed
+  fluor --watch              follow the current session live
 
 Writes one self-contained HTML file (no network, no account) to your temp
-folder, never inside the project, and opens it in your browser.
+folder, never inside the project, and opens it in your browser. With --watch
+it serves the page on 127.0.0.1 instead and updates it as agents work.
 """
 import argparse
 import html
@@ -33,13 +35,14 @@ def load_demo():
     return events, classes, 0
 
 
-def render(project, events, classes, sessions, demo):
+def render(project, events, classes, sessions, demo, live=None):
     payload = {
         "project": project,
         "version": __version__,
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "sessions": sessions,
         "demo": demo,
+        "live": live,
         "events": events,
         "classes": [{"class": c["class"], "file": c["file"]} for c in classes],
     }
@@ -57,8 +60,21 @@ def main(argv=None):
     ap.add_argument("--out", help="where to write the HTML page (default: your temp folder)")
     ap.add_argument("--no-open", action="store_true", help="write the page without opening a browser")
     ap.add_argument("--demo", action="store_true", help="show the simulated sample data instead of your sessions")
+    ap.add_argument("--watch", action="store_true", help="follow the current session live, with stats updating as agents work")
+    ap.add_argument("--all-sessions", action="store_true", help="with --watch: include every past session, not just the latest")
+    ap.add_argument("--port", type=int, default=8787, help="with --watch: local port (default 8787, any free one if taken)")
     ap.add_argument("--version", action="version", version=f"fluor {__version__}")
     args = ap.parse_args(argv)
+
+    if args.watch:
+        from .live import LiveSession, serve
+        root = Path(args.root).expanduser().resolve()
+        try:
+            session = LiveSession(root, args.logs, args.exclude, all_sessions=args.all_sessions)
+        except IngestError as e:
+            sys.exit(f"fluor: {e}")
+        serve(session, render, root.name or "project", port=args.port, open_browser=not args.no_open)
+        return
 
     try:
         if args.demo:

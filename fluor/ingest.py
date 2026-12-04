@@ -149,6 +149,21 @@ class CodeMap:
                 if counts[r["class"]] > 1:
                     r["class"] = f'{r["class"]} ({Path(r["file"]).name})'
 
+    def refresh_file(self, rel: str):
+        """Re-parse one Python file after an agent changed it (live mode)."""
+        if not rel.endswith(".py"):
+            return
+        text = read_text(self.root / rel)
+        if text is None:
+            return
+        taken = {r["class"] for f, rows in self.by_file.items() if f != rel for r in rows}
+        rows = []
+        for name, a, b, m, bases in classes_in_source(text):
+            label = name if name not in taken else f"{name} ({Path(rel).name})"
+            rows.append({"class": label, "file": rel, "line": a, "loc": b - a + 1, "methods": m, "bases": bases})
+        # A file-level tile, once created, stays: earlier events still point at it.
+        self.by_file[rel] = rows
+
     def file_entry(self, rel: str) -> str:
         """A tile for work that maps to no class: the file itself."""
         if rel not in self.extra_files:
@@ -281,44 +296,51 @@ def events_from_transcript(path: Path, agent: str, root: Path, code: CodeMap):
                 errors.add(b.get("tool_use_id"))
 
     for call_id, (ts, name, inp) in calls.items():
-        rel = relative_to_root(str(inp.get("file_path", "")), root)
-        if rel is None or not ts:
-            continue
-        outcome = "failed" if call_id in errors else "ok"
-        current = read_text(root / rel)
+        yield from call_events(ts, name, inp, "failed" if call_id in errors else "ok", agent, root, code)
 
-        if name == "Read":
-            off = inp.get("offset")
-            lim = inp.get("limit")
-            if isinstance(off, int) and isinstance(lim, int):
-                targets = [(c, 0) for c in code.classes_for_lines(rel, off, off + lim - 1)]
-            else:
-                targets = [(c, 0) for c, _ in code.all_classes(rel)]
-            for c, n in targets:
-                yield make_event(ts, agent, c, rel, "read", n, outcome)
 
-        elif name == "Write":
-            written = inp.get("content") or ""
-            classes = classes_in_source(written) if rel.endswith(".py") else []
-            if classes:
-                names = {r["class"]: r["class"] for rows in code.by_file.values() for r in rows if r["file"] == rel}
-                for cname, a, b, _, _ in classes:
-                    qualified = next((q for q in names if q == cname or q.startswith(cname + " (")), None)
-                    yield make_event(ts, agent, qualified or code.file_entry(rel), rel, "edit", b - a + 1, outcome)
-            else:
-                yield make_event(ts, agent, code.file_entry(rel), rel, "edit", max(1, written.count("\n") + 1), outcome)
+def call_events(ts, name, inp, outcome, agent, root: Path, code: CodeMap, live=False):
+    """Allowlisted events for one Read/Edit/MultiEdit/Write call. With live=True the
+    edited file is re-parsed first, so a class an agent just added is matched."""
+    rel = relative_to_root(str(inp.get("file_path", "")), root)
+    if rel is None or not ts:
+        return
+    if live and name in EDIT_TOOLS:
+        code.refresh_file(rel)
+    current = read_text(root / rel)
 
-        else:  # Edit / MultiEdit
-            edits = inp.get("edits") if name == "MultiEdit" else [inp]
-            for ed in edits or []:
-                if not isinstance(ed, dict):
-                    continue
-                old, new = ed.get("old_string") or "", ed.get("new_string") or ""
-                n = changed_lines(old, new)
-                span = None if ed.get("replace_all") else line_range_of(new, current)
-                targets = code.classes_for_lines(rel, *span) if span else [code.file_entry(rel)]
-                for c in targets:
-                    yield make_event(ts, agent, c, rel, "edit", n, outcome)
+    if name == "Read":
+        off = inp.get("offset")
+        lim = inp.get("limit")
+        if isinstance(off, int) and isinstance(lim, int):
+            targets = [(c, 0) for c in code.classes_for_lines(rel, off, off + lim - 1)]
+        else:
+            targets = [(c, 0) for c, _ in code.all_classes(rel)]
+        for c, n in targets:
+            yield make_event(ts, agent, c, rel, "read", n, outcome)
+
+    elif name == "Write":
+        written = inp.get("content") or ""
+        classes = classes_in_source(written) if rel.endswith(".py") else []
+        if classes:
+            names = {r["class"]: r["class"] for rows in code.by_file.values() for r in rows if r["file"] == rel}
+            for cname, a, b, _, _ in classes:
+                qualified = next((q for q in names if q == cname or q.startswith(cname + " (")), None)
+                yield make_event(ts, agent, qualified or code.file_entry(rel), rel, "edit", b - a + 1, outcome)
+        else:
+            yield make_event(ts, agent, code.file_entry(rel), rel, "edit", max(1, written.count("\n") + 1), outcome)
+
+    else:  # Edit / MultiEdit
+        edits = inp.get("edits") if name == "MultiEdit" else [inp]
+        for ed in edits or []:
+            if not isinstance(ed, dict):
+                continue
+            old, new = ed.get("old_string") or "", ed.get("new_string") or ""
+            n = changed_lines(old, new)
+            span = None if ed.get("replace_all") else line_range_of(new, current)
+            targets = code.classes_for_lines(rel, *span) if span else [code.file_entry(rel)]
+            for c in targets:
+                yield make_event(ts, agent, c, rel, "edit", n, outcome)
 
 
 def make_event(ts, agent, cls, rel, action, lines, outcome):

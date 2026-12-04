@@ -36,6 +36,18 @@ fluor --out map.html --no-open
 
 Without installing, `python -m fluor` from the clone does the same.
 
+### Live
+
+```sh
+fluor --watch
+```
+
+Follows the project's current Claude Code session as it happens. Each read or edit lights up its tile in the agent's color within about a second, the glow fading over a minute or two, while the ring keeps the whole session's history. Subagents appear as they start (named by their type, such as `Explore`, once they finish), and new sessions started in the project join the map.
+
+Under the map, the session stats update in real time: total interactions this session, reads, edits, lines changed, classes touched and failures; a per-agent breakdown; the pace of the session; the most worked-on classes; and a feed of the latest actions.
+
+The page is served on `127.0.0.1` only (port 8787, or any free one; `--port` to choose) and refuses requests addressed to any other host. `--all-sessions` includes the project's past sessions too. Stop with Ctrl+C.
+
 ## How it reads your sessions
 
 Claude Code keeps a transcript of every session in `~/.claude/projects/<project>/`, including one per subagent; each file an agent reads or edits is recorded there as a tool call. fluor maps each `Read`, `Edit`, `MultiEdit` and `Write` to the classes it touched:
@@ -63,7 +75,7 @@ Transcripts contain prompts, replies, file contents, command output, absolute pa
 - File paths are relative to the project root; activity on files outside it is dropped.
 - Agent labels are generic, never session or agent ids.
 - Edit text and file contents are only used in memory, to find the edited class and count changed lines.
-- Before anything is written, the data is scanned for absolute paths, e-mail addresses, your user name and long ids. If anything matches, nothing is written.
+- Before anything is written, the data is scanned for absolute paths, e-mail addresses, your user name and long ids. If anything matches, nothing is written. In live mode each action is checked the same way before it reaches the page.
 
 Class and file names of the analysed project do appear in the page: review them before sharing it.
 
@@ -71,8 +83,8 @@ Class and file names of the analysed project do appear in the page: review them 
 
 | Path | What it is |
 | --- | --- |
-| `fluor/` | The `fluor` command: log ingestion (`ingest.py`), the standalone page (`template.html`) and the CLI. |
-| `tests/` | Tests for ingestion, privacy and the page, on synthetic transcripts. |
+| `fluor/` | The `fluor` command: log ingestion (`ingest.py`), live mode (`live.py`), the page (`template.html`) and the CLI. |
+| `tests/` | Tests for ingestion, privacy, the page and live mode, on synthetic transcripts. |
 | `shopcore/` | Example codebase: a small Python order-fulfilment service (18 classes across 7 files). |
 | `tools/simulate_agent_log.py` | Generates the **simulated** 14-day activity log for six agents on `shopcore/`. |
 | `data/` | The sample data: class inventory (parsed from `shopcore/`) and simulated activity. |

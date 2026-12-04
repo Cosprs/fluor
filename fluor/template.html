@@ -9,7 +9,8 @@
   @property --cm-spin { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
   :root {
     color-scheme: dark;
-    --bg: #0e0e10; --panel: #1c1c21; --line: #2e3038; --fg: #f0f0f5; --muted: #8b8d98; --dim: #6c6e7a;
+    --bg: #0e0e10; --panel: #1c1c21; --panel2: #16161b; --line: #2e3038; --fg: #f0f0f5; --muted: #8b8d98; --dim: #6c6e7a;
+    --ok: #3ccf7a; --bad: #ff5d6c;
     --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
     --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   }
@@ -21,12 +22,16 @@
   .brand-mark { width: 22px; height: 22px; border-radius: 7px; padding: 2.5px; background: conic-gradient(in oklch, #ff5d6c, #f5b13a, #3ccf7a, #2cc3d9, #4f7df5, #c35af0, #ff5d6c); box-shadow: 0 0 14px rgba(160, 120, 255, .45); }
   .brand-mark::after { content: ""; display: block; width: 100%; height: 100%; border-radius: 5px; background: var(--panel); }
   .project { color: var(--muted); font-family: var(--mono); font-size: 13px; }
+  .badge { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px 3px 9px; }
+  .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .badge.on { color: var(--ok); border-color: color-mix(in oklab, var(--ok) 40%, var(--line)); }
+  .badge.on::before { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .badge.off { color: var(--bad); }
+  .badge.off::before { background: var(--bad); }
+  @media (prefers-reduced-motion: no-preference) { .badge.on::before { animation: pulse 1.6s ease-in-out infinite; } }
+  @keyframes pulse { 50% { opacity: .35; } }
   .lede { margin: 0; color: #c9cad3; max-width: 75ch; }
   .lede b { color: var(--fg); font-weight: 600; }
-  .stats { display: flex; flex-wrap: wrap; gap: 8px 28px; font-variant-numeric: tabular-nums; }
-  .stat { display: flex; flex-direction: column; }
-  .stat-v { font-size: 22px; font-weight: 600; }
-  .stat-l { font-size: 12px; color: var(--muted); }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
   .play { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 13px; font-weight: 600; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 16px 6px 12px; cursor: pointer; }
   .play::before { content: ""; border-left: 9px solid currentColor; border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent; }
@@ -34,17 +39,17 @@
   .scrub { flex: 1 1 220px; min-width: 0; accent-color: #c9cad3; }
   .time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 17ch; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 8px; }
-  .chip { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 12.5px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; cursor: pointer; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 12.5px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; cursor: pointer; font-variant-numeric: tabular-nums; }
   .chip[aria-pressed="true"] { border-color: var(--fg); }
   .chip.dim { opacity: .4; }
-  .sw { width: 10px; height: 10px; border-radius: 3px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
   button:focus-visible, input:focus-visible, .cell:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
   .map { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 26px 22px; }
   .file { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .file-name { font: 12px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
   .cell { --ring: 1px; --glow: 0; position: relative; border-radius: 12px; min-width: 0; }
-  .glow { position: absolute; inset: 3px; border-radius: 14px; background: var(--g, transparent); filter: blur(14px) saturate(1.3); opacity: var(--glow); pointer-events: none; transition: opacity .5s ease-out; }
+  .glow { position: absolute; inset: 3px; border-radius: 14px; background: var(--g, transparent); filter: blur(14px) saturate(1.3); opacity: var(--glow); pointer-events: none; transition: opacity .6s ease-out; }
   .ring { position: absolute; inset: 0; border-radius: inherit; background: var(--g, var(--line)); }
   .body { position: relative; margin: var(--ring); border-radius: calc(12px - var(--ring)); background: color-mix(in oklab, var(--panel) 90%, var(--tint, var(--panel))); padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; min-height: 54px; justify-content: center; transition: margin .4s ease-out; }
   .name { font: 600 12.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -53,13 +58,47 @@
   @media (prefers-reduced-motion: no-preference) {
     .cell.live { animation: spin 9s linear infinite; }
     .cell.ping { animation: ping .7s ease-out, spin 9s linear infinite; }
+    .flash { animation: flash .9s ease-out; }
   }
   @keyframes spin { to { --cm-spin: 360deg; } }
-  @keyframes ping { 0% { transform: scale(1.06); filter: brightness(1.35); } 100% { transform: none; filter: none; } }
+  @keyframes ping { 0% { transform: scale(1.06); filter: brightness(1.4); } 100% { transform: none; filter: none; } }
+  @keyframes flash { 0% { color: #fff; text-shadow: 0 0 12px rgba(255,255,255,.7); } 100% { text-shadow: none; } }
   .tip { position: absolute; z-index: 5; pointer-events: none; background: #23232a; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.5); padding: 8px 12px; font-size: 12px; line-height: 1.5; max-width: 300px; }
   .tip strong { display: block; font-family: var(--mono); }
   .tip span { display: block; color: var(--muted); }
   .empty { padding: 40px 0; color: var(--muted); }
+
+  /* Stats under the map */
+  .stats-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; border-top: 1px solid var(--line); padding-top: 22px; }
+  .h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .kpis { display: grid; grid-template-columns: minmax(190px, 1.6fr) repeat(auto-fit, minmax(118px, 1fr)); gap: 12px; }
+  .kpi { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-width: 0; }
+  .kpi-v { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .kpi.main .kpi-v { font-size: 40px; }
+  .kpi-l { font-size: 12px; color: var(--muted); }
+  .kpi-v.bad { color: var(--bad); }
+  @media (max-width: 520px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi.main { grid-column: 1 / -1; } }
+  .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .panel { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .panel h3 { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+  .rows { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .row-l { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .row-l span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-v { color: var(--muted); text-align: right; white-space: nowrap; }
+  .track { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .fill { height: 100%; border-radius: 3px; transition: width .5s ease-out; }
+  .mono { font-family: var(--mono); }
+  .spark { width: 100%; height: 64px; display: block; }
+  .spark-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); }
+  .feed { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .feed-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+  .feed-row .t { color: var(--dim); font-size: 11.5px; }
+  .feed-row .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .feed-row .n { color: var(--muted); }
+  .feed-row.failed .n { color: var(--bad); }
+  .none { color: var(--dim); font-size: 12.5px; }
   footer { color: var(--dim); font-size: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
   [hidden] { display: none !important; }
 </style>
@@ -69,16 +108,30 @@
   <header>
     <div class="brand"><span class="brand-mark" aria-hidden="true"></span>fluor</div>
     <div class="project" id="project"></div>
+    <span class="badge" id="badge" hidden>Live</span>
   </header>
   <p class="lede" id="lede"></p>
-  <div class="stats" id="stats"></div>
-  <div class="bar">
+  <div class="bar" id="replay-bar">
     <button type="button" class="play" id="play" aria-pressed="false">Replay</button>
     <input type="range" class="scrub" id="scrub" min="0" max="1000" value="1000" aria-label="Point in time to show">
     <span class="time" id="time"></span>
   </div>
   <div class="legend" id="legend" role="group" aria-label="Focus on an agent"></div>
   <div class="map" id="map"></div>
+
+  <section aria-labelledby="stats-title" style="display:flex;flex-direction:column;gap:14px">
+    <div class="stats-head">
+      <h2 class="h2" id="stats-title">Session stats</h2>
+      <span class="sub" id="stats-sub"></span>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="panels">
+      <div class="panel"><h3>By agent</h3><div class="rows" id="by-agent"></div></div>
+      <div class="panel"><h3 id="pace-title">Pace</h3><svg class="spark" id="spark" role="img" aria-label="Actions over time" preserveAspectRatio="none"></svg><div class="spark-axis"><span id="spark-from"></span><span id="spark-to"></span></div></div>
+      <div class="panel"><h3>Most worked on</h3><div class="rows" id="top"></div></div>
+      <div class="panel"><h3>Latest actions</h3><div class="feed" id="feed"></div></div>
+    </div>
+  </section>
   <footer id="foot"></footer>
 </div>
 <script id="fluor-data" type="application/json">__FLUOR_DATA__</script>
@@ -86,6 +139,7 @@
 (function () {
   'use strict';
   const D = JSON.parse(document.getElementById('fluor-data').textContent);
+  const LIVE = D.live || null;
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const fmt = new Intl.NumberFormat();
@@ -93,73 +147,107 @@
   // Same rules as the dashboard
   const PALETTE = ['oklch(0.68 0.20 25)', 'oklch(0.78 0.16 75)', 'oklch(0.74 0.18 145)', 'oklch(0.74 0.13 210)', 'oklch(0.64 0.19 262)', 'oklch(0.66 0.21 320)'];
   const MIN_SHARE = 0.08, REPLAY_FULL = 14;
+  const LIVE_DECAY = 75e3;          // live glow fades over about a minute and a half
   const weight = (e) => e.action === 'edit' ? 3 + (+e.lines_changed || 0) / 10 : e.action === 'read' ? 1 : 2;
   const space = CSS.supports('background', 'conic-gradient(in oklch, red, blue)') ? ' in oklch' : '';
+  const verb = { read: 'read', edit: 'edited', test: 'tested', review: 'reviewed' };
 
-  const events = D.events.map((e) => Object.assign({}, e, { t: Date.parse(e.ts), w: weight(e) })).filter((e) => !isNaN(e.t)).sort((a, b) => a.t - b.t);
-  const agents = Array.from(new Set(events.map((e) => e.agent))).sort();
-  const color = new Map(agents.map((a, i) => [a, PALETTE[i % PALETTE.length]]));
-  const classes = D.classes;
+  // ---------------------------------------------------------------- state
+  let events = [];
+  let classes = D.classes.slice();
+  const agents = [];               // in color order
+  const color = new Map();
+  let byClass, byAgent, totals;
+  const state = { mode: LIVE ? 'live' : 'all', t: 0, playing: false, timer: null, focus: '', prevT: null };
 
-  // Time scale adapts to the span: two weeks or twenty minutes both replay in ~12 s.
-  const start = events.length ? events[0].t : 0;
-  const end = events.length ? events[events.length - 1].t + 1 : 0;
-  const span = Math.max(end - start, 60e3);
-  const STEP = Math.max(span / 140, 15e3);
-  const DECAY = Math.max(span / 40, 120e3);
-  const short = span < 2 * 864e5;
-  const fmtTime = (t) => new Date(t).toLocaleString(undefined, short
-    ? { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }
-    : { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit' });
-  const fmtDay = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-
-  const state = { mode: 'all', t: start, playing: false, timer: null, focus: '', prevT: null };
-
-  // ---------- header
-  $('project').textContent = D.project + (D.demo ? ' · sample data' : '');
-  const byClass = new Map();
-  events.forEach((e) => { const s = byClass.get(e.class) || { n: 0, agents: new Set(), editors: new Set() }; s.n++; s.agents.add(e.agent); if (e.action === 'edit') s.editors.add(e.agent); byClass.set(e.class, s); });
-  const byAgent = new Map();
-  events.forEach((e) => byAgent.set(e.agent, (byAgent.get(e.agent) || 0) + 1));
-  const lede = $('lede');
-  if (events.length) {
-    const hot = Array.from(byClass).sort((a, b) => b[1].editors.size - a[1].editors.size || b[1].n - a[1].n)[0];
-    const busy = Array.from(byAgent).sort((a, b) => b[1] - a[1])[0];
-    lede.append(el('b', null, String(agents.length)), agents.length === 1 ? ' agent ' : ' agents ',
-      'logged ', el('b', null, fmt.format(events.length)), ' actions. ',
-      el('b', null, hot[0]), ` drew the most attention (${hot[1].agents.size} ${hot[1].agents.size === 1 ? 'agent' : 'agents'}, ${fmt.format(hot[1].n)} actions). `,
-      el('b', null, busy[0]), ` was the busiest agent.`);
-    const lines = events.reduce((s, e) => s + (e.action === 'edit' ? +e.lines_changed || 0 : 0), 0);
-    const stat = (v, l) => { const s = el('div', 'stat'); s.append(el('span', 'stat-v', v), el('span', 'stat-l', l)); return s; };
-    $('stats').append(stat(fmt.format(events.length), 'actions'),
-      stat(`${byClass.size} / ${classes.length}`, 'classes and files touched'),
-      stat(fmt.format(lines), 'lines changed'),
-      stat(fmtDay(start) === fmtDay(end) ? fmtDay(start) : `${fmtDay(start)} – ${fmtDay(end)}`, 'period'));
-  } else {
-    lede.textContent = 'No reads or edits on files in this folder were found in its Claude Code sessions.';
+  function normalize(e) { return Object.assign({}, e, { t: Date.parse(e.ts), w: weight(e) }); }
+  function ensureAgent(a) {
+    if (color.has(a)) return;
+    agents.push(a);
+    color.set(a, PALETTE[(agents.length - 1) % PALETTE.length]);
   }
-  $('foot').textContent = `Built by fluor ${D.version} on ${new Date(D.generated).toLocaleString()} from ${D.sessions} Claude Code session${D.sessions === 1 ? '' : 's'}`
-    + (D.demo ? ' (simulated sample data)' : '') + '. Only read and edit actions are included: no prompts, replies or file contents. This file works offline and sends nothing anywhere.';
+  function resetAggregates() {
+    byClass = new Map(); byAgent = new Map();
+    totals = { n: 0, reads: 0, edits: 0, lines: 0, failed: 0 };
+  }
+  function count(e) {
+    ensureAgent(e.agent);
+    const c = byClass.get(e.class) || { n: 0, w: new Map(), agents: new Set(), editors: new Set(), last: null };
+    c.n++; c.agents.add(e.agent); c.w.set(e.agent, (c.w.get(e.agent) || 0) + e.w); c.last = e;
+    if (e.action === 'edit') c.editors.add(e.agent);
+    byClass.set(e.class, c);
+    const a = byAgent.get(e.agent) || { n: 0, edits: 0, lines: 0, failed: 0, last: null };
+    a.n++; a.last = e;
+    if (e.action === 'edit') { a.edits++; a.lines += +e.lines_changed || 0; }
+    if (e.outcome === 'failed') a.failed++;
+    byAgent.set(e.agent, a);
+    totals.n++;
+    if (e.action === 'read') totals.reads++;
+    if (e.action === 'edit') { totals.edits++; totals.lines += +e.lines_changed || 0; }
+    if (e.outcome === 'failed') totals.failed++;
+  }
+  function recount() { resetAggregates(); events.forEach(count); }
 
-  // ---------- legend
+  events = D.events.map(normalize).filter((e) => !isNaN(e.t)).sort((a, b) => a.t - b.t);
+  if (!LIVE) Array.from(new Set(events.map((e) => e.agent))).sort().forEach(ensureAgent);
+  recount();
+
+  // ---------------------------------------------------------------- time helpers
+  const span = () => {
+    if (!events.length) return { start: 0, end: 0 };
+    return { start: events[0].t, end: events[events.length - 1].t + 1 };
+  };
+  const ago = (t) => {
+    const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    if (s < 60) return s + 's ago';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago';
+    return Math.round(s / 86400) + ' d ago';
+  };
+  const clock = (t) => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const fmtDay = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const duration = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+
+  // ---------------------------------------------------------------- header
+  $('project').textContent = D.project + (D.demo ? ' · sample data' : '');
+  if (LIVE) { $('replay-bar').hidden = true; $('badge').hidden = false; }
+
+  function drawLede() {
+    const lede = $('lede');
+    if (!events.length) {
+      lede.textContent = LIVE ? 'Waiting for the first read or edit. Tiles light up as agents work.'
+        : 'No reads or edits on files in this folder were found in its Claude Code sessions.';
+      return;
+    }
+    const hot = Array.from(byClass).sort((a, b) => b[1].editors.size - a[1].editors.size || b[1].n - a[1].n)[0];
+    const busy = Array.from(byAgent).sort((a, b) => b[1].n - a[1].n)[0];
+    lede.replaceChildren(el('b', null, String(byAgent.size)), byAgent.size === 1 ? ' agent ' : ' agents ',
+      LIVE ? 'have logged ' : 'logged ', el('b', null, fmt.format(totals.n)), ' actions. ',
+      el('b', null, hot[0]), ` drew the most attention (${hot[1].agents.size} ${hot[1].agents.size === 1 ? 'agent' : 'agents'}, ${fmt.format(hot[1].n)} actions). `,
+      el('b', null, busy[0]), LIVE ? ' is the busiest agent.' : ' was the busiest agent.');
+  }
+
+  // ---------------------------------------------------------------- legend
   function drawLegend() {
-    const lg = $('legend');
-    lg.replaceChildren(...agents.map((a) => {
+    $('legend').replaceChildren(...agents.filter((a) => byAgent.has(a)).map((a) => {
       const b = el('button', 'chip' + (state.focus && state.focus !== a ? ' dim' : ''));
       b.type = 'button';
       b.setAttribute('aria-pressed', String(state.focus === a));
       const sw = el('span', 'sw'); sw.style.background = color.get(a);
-      b.append(sw, document.createTextNode(`${a} · ${fmt.format(byAgent.get(a))}`));
+      b.append(sw, document.createTextNode(`${a} · ${fmt.format(byAgent.get(a).n)}`));
       b.onclick = () => { state.focus = state.focus === a ? '' : a; drawLegend(); update(); };
       return b;
     }));
   }
 
-  // ---------- map
+  // ---------------------------------------------------------------- map
   const map = $('map');
   const cells = new Map();
   const tip = el('div', 'tip'); tip.hidden = true;
-  if (events.length || classes.length) {
+  function buildMap() {
+    cells.clear();
+    map.replaceChildren();
+    if (!classes.length) { map.append(el('div', 'empty', LIVE ? 'No classes found yet in this folder.' : 'Nothing to show yet.')); return; }
     const files = new Map();
     classes.forEach((c) => { if (!files.has(c.file)) files.set(c.file, []); files.get(c.file).push(c.class); });
     const n = (c) => (byClass.get(c) || { n: 0 }).n;
@@ -184,18 +272,21 @@
         g.append(tiles); map.append(g);
       });
     map.append(tip);
-  } else {
-    map.append(el('div', 'empty', 'Nothing to show yet.'));
   }
 
   function showTip(cls, file, cell, ev) {
-    const rows = events.filter((e) => e.class === cls);
     const per = new Map();
-    rows.forEach((e) => { const p = per.get(e.agent) || { n: 0, edits: 0, lines: 0, failed: 0 }; p.n++; if (e.action === 'edit') { p.edits++; p.lines += +e.lines_changed || 0; } if (e.outcome === 'failed') p.failed++; per.set(e.agent, p); });
+    events.filter((e) => e.class === cls).forEach((e) => {
+      const p = per.get(e.agent) || { n: 0, edits: 0, lines: 0, failed: 0 };
+      p.n++; if (e.action === 'edit') { p.edits++; p.lines += +e.lines_changed || 0; } if (e.outcome === 'failed') p.failed++;
+      per.set(e.agent, p);
+    });
+    const last = (byClass.get(cls) || {}).last;
     tip.replaceChildren(el('strong', null, cls), el('span', null, file),
       ...(per.size ? Array.from(per).sort((a, b) => b[1].n - a[1].n).map(([a, p]) =>
         el('span', null, `${a}: ${p.n} actions, ${p.edits} edits, +${fmt.format(p.lines)} lines${p.failed ? `, ${p.failed} failed` : ''}`))
-        : [el('span', null, 'No agent touched this')]));
+        : [el('span', null, 'No agent touched this')]),
+      ...(LIVE && last ? [el('span', null, `Last: ${last.agent} ${verb[last.action] || last.action}, ${ago(last.t)}`)] : []));
     tip.hidden = false;
     const box = map.getBoundingClientRect(), cb = cell.getBoundingClientRect();
     const px = ev && ev.clientX != null ? ev.clientX - box.left : cb.left - box.left + cb.width / 2;
@@ -214,7 +305,17 @@
     return `conic-gradient(from var(--cm-spin)${space}, ${stops.join(', ')})`;
   }
 
-  function update() {
+  function ringParts(m) {
+    const all = agents.filter((a) => m.get(a) > 0.05 && (!state.focus || state.focus === a)).map((a) => ({ agent: a, color: color.get(a), w: m.get(a) }));
+    const total = all.reduce((s, p) => s + p.w, 0);
+    const kept = all.filter((p) => p.w / total >= MIN_SHARE);
+    return { parts: kept.length ? kept : all.sort((a, b) => b.w - a.w).slice(0, 1), total };
+  }
+
+  // Replay / all-time state for the snapshot page
+  function replayState() {
+    const { start, end } = span();
+    const sp = Math.max(end - start, 60e3), DECAY = Math.max(sp / 40, 120e3), STEP = Math.max(sp / 140, 15e3);
     const per = new Map(), latest = new Map(), pinged = new Set();
     if (state.mode === 'replay') {
       const t = state.t, from = t - DECAY * 4;
@@ -230,68 +331,231 @@
       state.prevT = t;
     } else {
       state.prevT = null;
-      for (const e of events) {
-        const m = per.get(e.class) || per.set(e.class, new Map()).get(e.class);
-        m.set(e.agent, (m.get(e.agent) || 0) + e.w);
-      }
+      byClass.forEach((c, cls) => per.set(cls, c.w));
     }
-    const totals = Array.from(per.values()).map((m) => Array.from(m.values()).reduce((s, v) => s + v, 0));
-    const maxTotal = state.mode === 'replay' ? REPLAY_FULL : Math.max(1, ...totals);
+    return { per, latest, pinged, STEP };
+  }
+
+  function update(pinged) {
+    const now = Date.now();
+    let per, latest, ping = pinged || new Set(), maxTotal, recent = new Map();
+    if (state.mode === 'live') {
+      per = new Map(); byClass.forEach((c, cls) => per.set(cls, c.w));
+      latest = new Map(); byClass.forEach((c, cls) => latest.set(cls, c.last));
+      for (let i = events.length - 1; i >= 0; i--) {
+        const e = events[i];
+        if (now - e.t > LIVE_DECAY * 5) break;
+        if (state.focus && e.agent !== state.focus) continue;
+        recent.set(e.class, (recent.get(e.class) || 0) + e.w * Math.exp(-Math.max(0, now - e.t) / LIVE_DECAY));
+      }
+      maxTotal = Math.max(1, ...Array.from(per.values()).map((m) => Array.from(m.values()).reduce((s, v) => s + v, 0)));
+    } else {
+      const r = replayState();
+      per = r.per; latest = r.latest; ping = r.pinged;
+      maxTotal = state.mode === 'replay' ? REPLAY_FULL : Math.max(1, ...Array.from(per.values()).map((m) => Array.from(m.values()).reduce((s, v) => s + v, 0)));
+    }
 
     cells.forEach((o, cls) => {
-      const m = per.get(cls) || new Map();
-      const all = agents.filter((a) => m.get(a) > 0.05 && (!state.focus || state.focus === a)).map((a) => ({ agent: a, color: color.get(a), w: m.get(a) }));
-      const total = all.reduce((s, p) => s + p.w, 0);
-      const kept = all.filter((p) => p.w / total >= MIN_SHARE);
-      const parts = kept.length ? kept : all.sort((a, b) => b.w - a.w).slice(0, 1);
+      const { parts, total } = ringParts(per.get(cls) || new Map());
       const k = Math.min(1, Math.sqrt(total / maxTotal));
       const c = o.cell;
+      const hotNow = state.mode === 'live' ? Math.min(1, Math.sqrt((recent.get(cls) || 0) / 4)) : 0;
       c.classList.toggle('idle', !parts.length);
-      c.classList.toggle('live', state.mode === 'replay' && parts.length > 0);
+      c.classList.toggle('live', (state.mode === 'replay' && parts.length > 0) || hotNow > 0.15);
       if (parts.length) {
         c.style.setProperty('--g', ringGradient(parts));
-        c.style.setProperty('--glow', (0.12 + 0.78 * k).toFixed(3));
+        const glow = state.mode === 'live' ? Math.max(0.06 + 0.12 * k, hotNow * 0.95) : 0.12 + 0.78 * k;
+        c.style.setProperty('--glow', glow.toFixed(3));
         c.style.setProperty('--ring', (1.5 + 3 * k).toFixed(1) + 'px');
         c.style.setProperty('--tint', parts.slice().sort((a, b) => b.w - a.w)[0].color);
       } else {
         c.style.removeProperty('--g'); c.style.setProperty('--glow', '0'); c.style.setProperty('--ring', '1px'); c.style.removeProperty('--tint');
       }
+      const s = byClass.get(cls);
       if (state.mode === 'replay') {
         const e = latest.get(cls);
         o.cap.textContent = e ? `${e.agent} · ${e.action}${e.action === 'edit' ? ' +' + e.lines_changed : ''}` : 'quiet';
+      } else if (state.mode === 'live' && s) {
+        o.cap.textContent = `${fmt.format(s.n)} · ${s.last.agent} ${s.last.action}${s.last.action === 'edit' ? ' +' + s.last.lines_changed : ''} · ${ago(s.last.t).replace(' ago', '')}`;
       } else {
-        const s = byClass.get(cls);
         o.cap.textContent = s ? `${fmt.format(s.n)} actions · ${s.agents.size} ${s.agents.size === 1 ? 'agent' : 'agents'}` : 'untouched';
       }
-      if (pinged.has(cls) && (!state.focus || (latest.get(cls) && latest.get(cls).agent === state.focus))) {
+      if (ping.has(cls) && (!state.focus || (latest.get(cls) && latest.get(cls).agent === state.focus))) {
         c.classList.remove('ping'); void c.offsetWidth; c.classList.add('ping');
       }
     });
-    $('time').textContent = state.mode === 'replay' ? fmtTime(state.t) : (events.length ? 'All activity' : '');
-    $('play').setAttribute('aria-pressed', String(state.playing));
-    $('scrub').value = state.mode === 'all' ? '1000' : String(Math.round((state.t - start) / (end - start) * 1000));
+    if (!LIVE) {
+      const { start, end } = span();
+      $('time').textContent = state.mode === 'replay'
+        ? new Date(state.t).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : (events.length ? 'All activity' : '');
+      $('play').setAttribute('aria-pressed', String(state.playing));
+      $('scrub').value = state.mode === 'all' ? '1000' : String(Math.round((state.t - start) / Math.max(1, end - start) * 1000));
+    }
   }
 
-  // ---------- replay
-  const stop = () => { clearInterval(state.timer); state.timer = null; state.playing = false; };
-  $('play').onclick = () => {
-    if (!events.length) return;
-    if (state.playing) { stop(); update(); return; }
-    if (state.mode === 'all' || state.t >= end) state.t = start;
-    state.mode = 'replay'; state.playing = true;
-    state.timer = setInterval(() => { state.t += STEP; if (state.t >= end) { stop(); state.mode = 'all'; } update(); }, 90);
-    update();
-  };
-  $('scrub').oninput = (e) => {
-    if (!events.length) return;
-    stop();
-    const v = +e.target.value;
-    if (v >= 1000) state.mode = 'all'; else { state.mode = 'replay'; state.t = start + v / 1000 * (end - start); }
-    update();
-  };
+  // ---------------------------------------------------------------- stats
+  const prevKpi = new Map();
+  function kpi(id, value, label, extra) {
+    const box = el('div', 'kpi' + (extra && extra.main ? ' main' : ''));
+    const v = el('span', 'kpi-v' + (extra && extra.bad ? ' bad' : ''), value);
+    if (prevKpi.has(id) && prevKpi.get(id) !== value) { v.classList.add('flash'); }
+    prevKpi.set(id, value);
+    box.append(v, el('span', 'kpi-l', label));
+    return box;
+  }
 
-  drawLegend();
-  update();
+  function drawStats() {
+    const { start, end } = span();
+    const sessionStart = LIVE && LIVE.started ? Date.parse(LIVE.started) : start;
+    $('stats-title').textContent = LIVE ? 'Session stats · live' : 'Stats';
+    $('stats-sub').textContent = events.length
+      ? (LIVE ? `Session started ${clock(sessionStart)} · running ${duration(Date.now() - sessionStart)} · last action ${ago(end - 1)}`
+              : `${fmtDay(start)}${fmtDay(start) !== fmtDay(end) ? ' – ' + fmtDay(end) : ''} · ${D.sessions || 0} session${D.sessions === 1 ? '' : 's'}`)
+      : (LIVE ? 'No actions yet in this session' : '');
+
+    const touched = byClass.size;
+    $('kpis').replaceChildren(
+      kpi('n', fmt.format(totals.n), LIVE ? 'interactions this session' : 'interactions in total', { main: true }),
+      kpi('reads', fmt.format(totals.reads), 'reads'),
+      kpi('edits', fmt.format(totals.edits), 'edits'),
+      kpi('lines', fmt.format(totals.lines), 'lines changed'),
+      kpi('classes', `${touched} / ${classes.length}`, 'classes and files touched'),
+      kpi('failed', fmt.format(totals.failed), totals.n ? `failed (${(100 * totals.failed / totals.n).toFixed(1)}%)` : 'failed', { bad: totals.failed > 0 }));
+
+    // by agent
+    const maxN = Math.max(1, ...Array.from(byAgent.values()).map((a) => a.n));
+    const rows = agents.filter((a) => byAgent.has(a)).sort((a, b) => byAgent.get(b).n - byAgent.get(a).n).map((a) => {
+      const s = byAgent.get(a);
+      const r = el('div', 'row');
+      const l = el('div', 'row-l'); const sw = el('span', 'sw'); sw.style.background = color.get(a);
+      l.append(sw, el('span', null, a));
+      const share = totals.n ? Math.round(100 * s.n / totals.n) : 0;
+      r.append(l, el('span', 'row-v', `${fmt.format(s.n)} · ${share}% · ${s.edits} edits${LIVE && s.last ? ' · ' + ago(s.last.t) : ''}`));
+      const tr = el('div', 'track'); const f = el('div', 'fill'); f.style.width = (100 * s.n / maxN) + '%'; f.style.background = color.get(a);
+      tr.append(f); r.append(tr);
+      return r;
+    });
+    $('by-agent').replaceChildren(...(rows.length ? rows : [el('div', 'none', 'No agent yet')]));
+
+    // pace: live, the session so far (5 to 30 minutes); otherwise the whole period
+    const svg = $('spark');
+    const W = 300, H = 64, nb = 30;
+    const to = LIVE ? Date.now() : end;
+    const windowMs = LIVE ? Math.min(30 * 60e3, Math.max(5 * 60e3, to - sessionStart)) : 0;
+    const from = LIVE ? to - windowMs : start;
+    const bins = new Array(nb).fill(0);
+    if (to > from) events.forEach((e) => { if (e.t >= from && e.t <= to) bins[Math.min(nb - 1, Math.floor((e.t - from) / (to - from) * nb))]++; });
+    const mx = Math.max(1, ...bins), bw = W / nb;
+    const ns = 'http://www.w3.org/2000/svg';
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.replaceChildren(...bins.map((v, i) => {
+      const r = document.createElementNS(ns, 'rect');
+      const h = v ? Math.max(2, (H - 4) * v / mx) : 1;
+      r.setAttribute('x', (i * bw + 1).toFixed(1)); r.setAttribute('width', Math.max(1, bw - 2).toFixed(1));
+      r.setAttribute('y', (H - h).toFixed(1)); r.setAttribute('height', h.toFixed(1)); r.setAttribute('rx', '1.5');
+      r.setAttribute('fill', i === nb - 1 && LIVE ? '#f0f0f5' : (v ? '#8b8d98' : '#2e3038'));
+      return r;
+    }));
+    const last5 = events.filter((e) => Date.now() - e.t <= 5 * 60e3).length;
+    $('pace-title').textContent = LIVE ? `Pace · ${last5} actions in the last 5 min` : 'Pace over the period';
+    $('spark-from').textContent = LIVE ? `${Math.round(windowMs / 60e3)} min ago` : (events.length ? fmtDay(start) : '');
+    $('spark-to').textContent = LIVE ? 'now' : (events.length ? fmtDay(end) : '');
+
+    // most worked on
+    const top = Array.from(byClass).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
+    const maxC = top.length ? top[0][1].n : 1;
+    $('top').replaceChildren(...(top.length ? top.map(([cls, s]) => {
+      const r = el('div', 'row');
+      const l = el('div', 'row-l'); l.append(el('span', 'mono', cls));
+      r.append(l, el('span', 'row-v', `${fmt.format(s.n)} · ${s.agents.size} ${s.agents.size === 1 ? 'agent' : 'agents'}`));
+      const tr = el('div', 'track'); const f = el('div', 'fill'); f.style.width = (100 * s.n / maxC) + '%';
+      const p = ringParts(s.w).parts; f.style.background = p.length > 1 ? `linear-gradient(90deg${space}, ${p.map((x) => x.color).join(', ')})` : (p[0] ? p[0].color : '#8b8d98');
+      tr.append(f); r.append(tr);
+      return r;
+    }) : [el('div', 'none', 'Nothing yet')]));
+
+    // latest actions
+    const feed = events.slice(-8).reverse().map((e) => {
+      const r = el('div', 'feed-row' + (e.outcome === 'failed' ? ' failed' : ''));
+      const sw = el('span', 'sw'); sw.style.background = color.get(e.agent);
+      r.append(el('span', 't', LIVE ? ago(e.t) : clock(e.t)), sw,
+        el('span', 'what', `${e.agent} ${verb[e.action] || e.action} ${e.class}`),
+        el('span', 'n', e.outcome === 'failed' ? 'failed' : (e.action === 'edit' ? `+${e.lines_changed}` : '')));
+      return r;
+    });
+    $('feed').replaceChildren(...(feed.length ? feed : [el('div', 'none', 'Nothing yet')]));
+  }
+
+  function drawAll(pinged) { drawLede(); drawLegend(); update(pinged); drawStats(); }
+
+  $('foot').textContent = LIVE
+    ? 'Live from this computer\'s Claude Code logs, served on 127.0.0.1 only. Only read and edit actions are shown: no prompts, replies or file contents.'
+    : `Built by fluor ${D.version} on ${new Date(D.generated).toLocaleString()} from ${D.sessions} Claude Code session${D.sessions === 1 ? '' : 's'}`
+      + (D.demo ? ' (simulated sample data)' : '') + '. Only read and edit actions are included: no prompts, replies or file contents. This file works offline and sends nothing anywhere.';
+
+  // ---------------------------------------------------------------- replay (snapshot page)
+  if (!LIVE) {
+    const stop = () => { clearInterval(state.timer); state.timer = null; state.playing = false; };
+    $('play').onclick = () => {
+      if (!events.length) return;
+      const { start, end } = span();
+      if (state.playing) { stop(); update(); return; }
+      if (state.mode === 'all' || state.t >= end) state.t = start;
+      state.mode = 'replay'; state.playing = true;
+      const STEP = Math.max(Math.max(end - start, 60e3) / 140, 15e3);
+      state.timer = setInterval(() => { state.t += STEP; if (state.t >= end) { stop(); state.mode = 'all'; } update(); }, 90);
+      update();
+    };
+    $('scrub').oninput = (e) => {
+      if (!events.length) return;
+      const { start, end } = span();
+      stop();
+      const v = +e.target.value;
+      if (v >= 1000) state.mode = 'all'; else { state.mode = 'replay'; state.t = start + v / 1000 * (end - start); }
+      update();
+    };
+  }
+
+  // ---------------------------------------------------------------- live stream
+  if (LIVE) {
+    let since = LIVE.since, source = null;
+    const badge = $('badge');
+    const setStatus = (s) => { badge.className = 'badge' + (s === 'on' ? ' on' : s === 'off' ? ' off' : ''); badge.textContent = s === 'on' ? 'Live' : s === 'off' ? 'Reconnecting' : 'Connecting'; };
+    function connect() {
+      setStatus('wait');
+      source = new EventSource('/stream?since=' + since);
+      source.onopen = () => setStatus('on');
+      source.onmessage = (msg) => {
+        let batch; try { batch = JSON.parse(msg.data); } catch (e) { return; }
+        const pinged = new Set();
+        let rebuild = false;
+        batch.forEach((m) => {
+          since = Math.max(since, m.i + 1);
+          if (m.type === 'event') {
+            const e = normalize(m.event);
+            events.push(e); count(e); pinged.add(e.class);
+            if (!cells.has(e.class)) rebuild = true;
+          } else if (m.type === 'rename') {
+            if (color.has(m.from) && !color.has(m.to)) { color.set(m.to, color.get(m.from)); agents[agents.indexOf(m.from)] = m.to; color.delete(m.from); }
+            events.forEach((e) => { if (e.agent === m.from) e.agent = m.to; });
+            if (state.focus === m.from) state.focus = m.to;
+            recount();
+          } else if (m.type === 'classes') {
+            classes = m.classes; rebuild = true;
+          }
+        });
+        if (rebuild) buildMap();
+        drawAll(pinged);
+      };
+      source.onerror = () => { setStatus('off'); source.close(); setTimeout(connect, 2000); };
+    }
+    connect();
+    setInterval(() => { update(); drawStats(); }, 1000);   // fade the glow and keep "ago" fresh
+  }
+
+  buildMap();
+  drawAll();
 })();
 </script>
 </body>
