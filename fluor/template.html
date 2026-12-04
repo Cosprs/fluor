@@ -145,7 +145,9 @@
   const fmt = new Intl.NumberFormat();
 
   // Same rules as the dashboard
-  const PALETTE = ['oklch(0.68 0.20 25)', 'oklch(0.78 0.16 75)', 'oklch(0.74 0.18 145)', 'oklch(0.74 0.13 210)', 'oklch(0.64 0.19 262)', 'oklch(0.66 0.21 320)'];
+  // Neon hues first; amber, green and red only from the fifth agent, so the map
+  // doesn't read like a red/amber/green alert dashboard.
+  const PALETTE = ['oklch(0.66 0.24 300)', 'oklch(0.80 0.14 205)', 'oklch(0.70 0.25 345)', 'oklch(0.65 0.21 262)', 'oklch(0.80 0.16 75)', 'oklch(0.77 0.19 150)', 'oklch(0.66 0.21 25)'];
   const MIN_SHARE = 0.08, REPLAY_FULL = 14;
   const LIVE_DECAY = 75e3;          // live glow fades over about a minute and a half
   const weight = (e) => e.action === 'edit' ? 3 + (+e.lines_changed || 0) / 10 : e.action === 'read' ? 1 : 2;

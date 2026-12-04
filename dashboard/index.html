@@ -214,15 +214,16 @@
   window.agx.pct = d3.format('.1%');
   window.agx.parseDay = d3.utcParse('%Y-%m-%d');
   window.agx.fmtDay = d3.utcFormat('%b %-d');
-  // Six vivid hues spread evenly around the color wheel (OKLCH), in wheel order,
-  // so neighbouring agents on a ring blend through real in-between colors.
+  // Vivid OKLCH hues, neon ones first: amber, green and red come only from the
+  // fifth agent, so the map doesn't read like a red/amber/green alert dashboard.
   window.agx.PALETTE = [
-    'oklch(0.68 0.20 25)',   // red
-    'oklch(0.78 0.16 75)',   // amber
-    'oklch(0.74 0.18 145)',  // green
-    'oklch(0.74 0.13 210)',  // cyan
-    'oklch(0.64 0.19 262)',  // blue
-    'oklch(0.66 0.21 320)',  // magenta
+    'oklch(0.66 0.24 300)',  // violet
+    'oklch(0.80 0.14 205)',  // cyan
+    'oklch(0.70 0.25 345)',  // magenta
+    'oklch(0.65 0.21 262)',  // blue
+    'oklch(0.80 0.16 75)',   // amber
+    'oklch(0.77 0.19 150)',  // green
+    'oklch(0.66 0.21 25)',   // red
   ];
   window.agx.agentColor = (agents) => {
     const m = new Map();
