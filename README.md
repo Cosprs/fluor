@@ -11,8 +11,6 @@
 
 The centrepiece is a **class map**: one tile per class, grouped by file. Each agent has its own color, and a tile's ring is shared among the agents working on that class, blending where two agents meet (red and blue meet through purple). Heavier work gives a thicker ring and a stronger glow, so a quick read is faint and a large edit stands out. A replay plays the activity back over time, flashing tiles as agents act on them (above, with simulated agents).
 
-![The class map over the whole period](assets/class-map.png)
-
 The dashboard also has an agent × class heatmap, activity per day, and per-agent and per-class tables (classes edited by 3+ agents are flagged as *Contested*).
 
 ## Contents
@@ -22,7 +20,7 @@ The dashboard also has an agent × class heatmap, activity per day, and per-agen
 | `shopcore/` | Example codebase: a small Python order-fulfilment service (18 classes across 7 files). |
 | `tools/ingest_claude_logs.py` | Builds the data from **real** Claude Code session logs (see below). |
 | `tests/` | Tests for the log ingester, on synthetic transcripts. |
-| `assets/` | Logo and screenshot. |
+| `assets/` | Logo and replay GIF. |
 | `tools/simulate_agent_log.py` | Reads the classes from `shopcore/` with Python's `ast` module and generates a **simulated** 14-day activity log for six agents. |
 | `data/classes.json` | The class inventory (real, parsed from the source). |
 | `data/agent_log.json` | The activity log (simulated, seed 42). |
