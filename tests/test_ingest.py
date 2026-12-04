@@ -1,4 +1,4 @@
-"""Tests for tools/ingest_claude_logs.py, built on small synthetic transcripts.
+"""Tests for fluor.ingest and the fluor command, built on small synthetic transcripts.
 
 Run from the repo root:  python -m unittest discover tests
 """
@@ -11,7 +11,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "tools" / "ingest_claude_logs.py"
+
+
+def run_module(*args):
+    return subprocess.run([sys.executable, "-m", *args], cwd=ROOT, capture_output=True, text=True)
 
 SOURCE = textwrap.dedent('''\
     class Cart:
@@ -85,8 +88,7 @@ class IngestTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_ingest(self):
-        res = subprocess.run([sys.executable, "-I", str(SCRIPT), "--root", str(self.project), "--logs", str(self.logs), "--out", str(self.out)],
-                             capture_output=True, text=True)
+        res = run_module("fluor.ingest", "--root", str(self.project), "--logs", str(self.logs), "--out", str(self.out))
         self.assertEqual(res.returncode, 0, res.stderr)
         log = json.loads((self.out / "agent_log.json").read_text(encoding="utf-8"))["rows"]
         classes = json.loads((self.out / "classes.json").read_text(encoding="utf-8"))["rows"]
@@ -118,6 +120,37 @@ class IngestTest(unittest.TestCase):
             rows = json.dumps(data["rows"])
             for needle in ("FAKE-KEY", "example.com", "secret task", "abc123def456", "elsewhere", self.tmp.name, "sess1"):
                 self.assertNotIn(needle, rows, f"{needle!r} leaked into {name}")
+
+    def test_cli_writes_a_standalone_page(self):
+        page = Path(self.tmp.name) / "map.html"
+        res = run_module("fluor", "--root", str(self.project), "--logs", str(self.logs), "--out", str(page), "--no-open")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        text = page.read_text(encoding="utf-8")
+        self.assertNotIn("__FLUOR_DATA__", text)
+        self.assertNotIn("<script src", text)          # nothing loaded from the network
+        data = text.split('<script id="fluor-data" type="application/json">', 1)[1].split("</script>", 1)[0]
+        payload = json.loads(data)
+        self.assertEqual(payload["project"], "project")
+        self.assertEqual({e["class"] for e in payload["events"]}, {"Cart", "Pricing", "README.md"})
+        for needle in ("FAKE-KEY", "example.com", "secret task", "abc123def456", self.tmp.name):
+            self.assertNotIn(needle, text)
+
+    def test_data_cannot_break_out_of_the_page(self):
+        # A class name containing </script> must stay inert data.
+        self.src.write_text("class Ok:\n    pass\n", encoding="utf-8")
+        sys.path.insert(0, str(ROOT))
+        from fluor.cli import render
+        page = render("p", [{"ts": "2026-12-01T10:00:00Z", "day": "2026-12-01", "agent": "Main", "class": "</script><b>x",
+                             "file": "a.py", "action": "read", "lines_changed": 0, "outcome": "ok"}],
+                      [{"class": "</script><b>x", "file": "a.py"}], 1, False)
+        data = page.split('<script id="fluor-data" type="application/json">', 1)[1]
+        self.assertEqual(data.count("</script>"), 2)  # the data block's own and the app script's, nothing injected
+
+    def test_demo(self):
+        page = Path(self.tmp.name) / "demo.html"
+        res = run_module("fluor", "--demo", "--out", str(page), "--no-open")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("sample data", res.stdout)
 
 
 if __name__ == "__main__":

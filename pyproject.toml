@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=70.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fluor"
+version = "0.1.0"
+description = "See which AI agents work on which classes of a codebase, and how hard."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+fluor = "fluor.cli:main"
+
+[tool.setuptools]
+packages = ["fluor"]
+
+[tool.setuptools.package-data]
+fluor = ["template.html"]

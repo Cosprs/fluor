@@ -25,9 +25,10 @@ Each output row is built from an allowlist of fields only:
 - Before writing, the output is scanned for absolute paths, e-mail addresses,
   user names and long hex ids; if any is found nothing is written.
 
-Usage (from the fluor repo):
-  python tools/ingest_claude_logs.py --root C:/path/to/project
-  python tools/ingest_claude_logs.py --root ~/code/app --logs ~/.claude/projects/<dir>
+Most people want `fluor --root <project>`, which builds and opens the map.
+This module alone writes the two JSON files, for the Claude artifact dashboard:
+  python -m fluor.ingest --root C:/path/to/project
+  python -m fluor.ingest --root ~/code/app --logs ~/.claude/projects/<dir>
 
 Output goes to data/real/ by default, which .gitignore keeps out of git: what
 your agents worked on is yours to decide to publish.
@@ -373,15 +374,45 @@ def main():
     ap.add_argument("--out", default="data/real", help="output folder (default: data/real, ignored by git)")
     ap.add_argument("--exclude", action="append", default=[], help="folder name to skip inside the project (repeatable)")
     args = ap.parse_args()
-    SKIP_DIRS.update(args.exclude)
 
-    root = Path(os.path.expanduser(args.root)).resolve()
+    try:
+        events, inventory, n_sessions = build(args.root, args.logs, args.exclude)
+    except IngestError as e:
+        sys.exit(str(e))
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    code_meta = {"label": "fluor/ingest.py", "value": Path(__file__).read_text(encoding="utf-8"), "type": "code", "lang": "python"}
+    (out / "classes.json").write_text(json.dumps({
+        "rows": inventory,
+        "meta": [code_meta, {"label": "Input", "value": "Project source, parsed with ast"}],
+    }, indent=0), encoding="utf-8")
+    (out / "agent_log.json").write_text(json.dumps({
+        "rows": events,
+        "meta": [code_meta, {"label": "Input", "value": f"{n_sessions} Claude Code session(s), read and edit tool calls only"}],
+    }, separators=(",", ":")), encoding="utf-8")
+
+    agents = sorted({e["agent"] for e in events})
+    print(f"{n_sessions} session(s), {len(agents)} agent(s), {len(events)} events, "
+          f"{len(inventory)} classes/files -> {out.as_posix()}/")
+
+
+class IngestError(Exception):
+    pass
+
+
+def build(root, logs=None, exclude=()):
+    """Read the sessions for `root` and return (events, inventory, number of sessions).
+    Raises IngestError when nothing can be read or the output fails the leak check."""
+    SKIP_DIRS.update(exclude or ())
+    root = Path(os.path.expanduser(str(root))).resolve()
     if not root.is_dir():
-        sys.exit(f"--root is not a folder")
-    log_dirs = [Path(os.path.expanduser(p)) for p in (args.logs or [])] or [default_log_dir(root)]
+        raise IngestError("--root is not a folder")
+    log_dirs = [Path(os.path.expanduser(p)) for p in (logs or [])] or [default_log_dir(root)]
     sessions = find_sessions(log_dirs)
     if not sessions:
-        sys.exit("No Claude Code sessions found for this project. Pass the log folder with --logs.")
+        raise IngestError("No Claude Code sessions found for this project. "
+                          "Run fluor from the folder you started Claude Code in, or pass the log folder with --logs.")
 
     code = CodeMap(root)
     events = []
@@ -403,23 +434,8 @@ def main():
     for rows, label in ((events, "agent_log"), (inventory, "classes")):
         problem = check_for_leaks(rows, label)
         if problem:
-            sys.exit(f"Nothing written: {problem}. Review the input before publishing.")
-
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    code_meta = {"label": "ingest_claude_logs.py", "value": Path(__file__).read_text(encoding="utf-8"), "type": "code", "lang": "python"}
-    (out / "classes.json").write_text(json.dumps({
-        "rows": inventory,
-        "meta": [code_meta, {"label": "Input", "value": "Project source, parsed with ast"}],
-    }, indent=0), encoding="utf-8")
-    (out / "agent_log.json").write_text(json.dumps({
-        "rows": events,
-        "meta": [code_meta, {"label": "Input", "value": f"{len(sessions)} Claude Code session(s), read and edit tool calls only"}],
-    }, separators=(",", ":")), encoding="utf-8")
-
-    agents = sorted({e["agent"] for e in events})
-    print(f"{len(sessions)} session(s), {len(agents)} agent(s), {len(events)} events, "
-          f"{len(inventory)} classes/files -> {out.as_posix()}/")
+            raise IngestError(f"Nothing written: {problem}. Review the input before publishing.")
+    return events, inventory, len(sessions)
 
 
 if __name__ == "__main__":

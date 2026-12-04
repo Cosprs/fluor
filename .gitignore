@@ -5,3 +5,5 @@ __pycache__/
 
 # Activity built from your own Claude Code sessions: yours to decide to publish.
 data/real/
+*.egg-info/
+build/
