@@ -11,6 +11,8 @@ The dashboard also has an agent × class heatmap, activity per day, and per-agen
 | Path | What it is |
 | --- | --- |
 | `shopcore/` | Example codebase: a small Python order-fulfilment service (18 classes across 7 files). |
+| `tools/ingest_claude_logs.py` | Builds the data from **real** Claude Code session logs (see below). |
+| `tests/` | Tests for the log ingester, on synthetic transcripts. |
 | `tools/simulate_agent_log.py` | Reads the classes from `shopcore/` with Python's `ast` module and generates a **simulated** 14-day activity log for six agents. |
 | `data/classes.json` | The class inventory (real, parsed from the source). |
 | `data/agent_log.json` | The activity log (simulated, seed 42). |
@@ -26,10 +28,43 @@ How much an action counts toward a tile's brightness:
 | test, review | 2 |
 | edit | 3 + 1 per 10 lines changed |
 
-## Regenerating the data
+## Real activity from Claude Code
+
+`tools/ingest_claude_logs.py` builds the dashboard's data from your real Claude Code sessions. Claude Code keeps a transcript of every session in `~/.claude/projects/<project>/`, including one per subagent; each file an agent reads or edits is recorded there as a tool call. The script maps each `Read`, `Edit`, `MultiEdit` and `Write` to the classes it touched:
+
+- a read of specific lines or an edit is matched to the class whose lines it falls in;
+- a whole-file read or write counts for every class in the file;
+- work on non-Python files, or outside any class, shows as a tile for the file itself.
+
+```sh
+python tools/ingest_claude_logs.py --root path/to/your/project
+```
+
+Output goes to `data/real/` (ignored by git). Pass `--logs` if your sessions ran from another folder, and `--exclude <folder>` to skip folders inside the project. Each session's main agent is labelled `Main` and subagents by their type (`Explore`, `general-purpose`, ...); with several sessions, labels are prefixed `S1 ·`, `S2 ·`, in start order.
+
+### Privacy
+
+Transcripts contain prompts, replies, file contents, command output, absolute paths and account identifiers. The script copies none of it. Every output row is built from a fixed allowlist: `ts`, `day`, `agent`, `class`, `file`, `action`, `lines_changed`, `outcome`.
+
+- File paths are relative to `--root`; activity on files outside it is dropped.
+- Agent labels are generic, never session or agent ids.
+- Edit text and file contents are only used in memory, to find the edited class and count changed lines.
+- Before writing, the output is scanned for absolute paths, e-mail addresses, your user name and long ids. If anything matches, nothing is written.
+
+Class and file names of the analysed project do appear in the output: review them before sharing.
+
+Not yet covered: test runs and reviews (they don't name a file), and languages other than Python for class matching.
+
+## Simulated data
 
 ```sh
 python tools/simulate_agent_log.py
 ```
 
-Requires Python 3.10+. Output is written to `data/`. To use real agent activity, write a log with the same fields (`ts`, `day`, `agent`, `class`, `file`, `action`, `lines_changed`, `outcome`) in place of `data/agent_log.json`.
+Builds the sample data in `data/` from `shopcore/`. Requires Python 3.10+.
+
+## Tests
+
+```sh
+python -m unittest discover tests
+```

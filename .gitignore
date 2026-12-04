@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+# Activity built from your own Claude Code sessions: yours to decide to publish.
+data/real/
