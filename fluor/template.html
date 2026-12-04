@@ -79,7 +79,7 @@
   .kpi-l { font-size: 12px; color: var(--muted); }
   .kpi-v.bad { color: var(--bad); }
   @media (max-width: 520px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi.main { grid-column: 1 / -1; } }
-  .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 12px; }
   .panel { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .panel h3 { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
   .rows { display: flex; flex-direction: column; gap: 8px; }
@@ -119,7 +119,7 @@
   <div class="legend" id="legend" role="group" aria-label="Focus on an agent"></div>
   <div class="map" id="map"></div>
 
-  <section aria-labelledby="stats-title" style="display:flex;flex-direction:column;gap:14px">
+  <section id="stats" aria-labelledby="stats-title" style="display:flex;flex-direction:column;gap:14px;scroll-margin-top:16px">
     <div class="stats-head">
       <h2 class="h2" id="stats-title">Session stats</h2>
       <span class="sub" id="stats-sub"></span>
@@ -411,7 +411,7 @@
     $('stats-title').textContent = LIVE ? 'Session stats · live' : 'Stats';
     $('stats-sub').textContent = events.length
       ? (LIVE ? `Session started ${clock(sessionStart)} · running ${duration(Date.now() - sessionStart)} · last action ${ago(end - 1)}`
-              : `${fmtDay(start)}${fmtDay(start) !== fmtDay(end) ? ' – ' + fmtDay(end) : ''} · ${D.sessions || 0} session${D.sessions === 1 ? '' : 's'}`)
+              : `${fmtDay(start)}${fmtDay(start) !== fmtDay(end) ? ' – ' + fmtDay(end) : ''}` + (D.sessions ? ` · ${D.sessions} session${D.sessions === 1 ? '' : 's'}` : ''))
       : (LIVE ? 'No actions yet in this session' : '');
 
     const touched = byClass.size;
@@ -556,6 +556,8 @@
 
   buildMap();
   drawAll();
+  // The map is built by script, so re-apply a #stats link once the page has its height.
+  if (location.hash === '#stats') $('stats').scrollIntoView();
 })();
 </script>
 </body>

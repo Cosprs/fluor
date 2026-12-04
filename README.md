@@ -46,6 +46,10 @@ Follows the project's current Claude Code session as it happens. Each read or ed
 
 Under the map, the session stats update in real time: total interactions this session, reads, edits, lines changed, classes touched and failures; a per-agent breakdown; the pace of the session; the most worked-on classes; and a feed of the latest actions.
 
+![Session stats updating live while a main agent and two subagents work](assets/live-stats.gif)
+
+Open the page at `#stats` (for example `http://127.0.0.1:8787/#stats`) to land straight on them.
+
 The page is served on `127.0.0.1` only (port 8787, or any free one; `--port` to choose) and refuses requests addressed to any other host. `--all-sessions` includes the project's past sessions too. Stop with Ctrl+C.
 
 ## How it reads your sessions
@@ -89,7 +93,7 @@ Class and file names of the analysed project do appear in the page: review them 
 | `tools/simulate_agent_log.py` | Generates the **simulated** 14-day activity log for six agents on `shopcore/`. |
 | `data/` | The sample data: class inventory (parsed from `shopcore/`) and simulated activity. |
 | `dashboard/index.html` | A richer dashboard (heatmap, daily activity, tables, *Contested* classes) that runs inside a Claude Data artifact; not standalone. `python -m fluor.ingest` writes its two data files. |
-| `assets/` | Logo and replay GIF. |
+| `assets/` | Logo, replay GIF and live stats GIF. |
 
 ## Tests
 
