@@ -1,0 +1,907 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .agx { display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .agx-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .agx-eyebrow { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); letter-spacing: .06em; text-transform: uppercase; }
+  .agx-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .agx-lede { margin: 0; max-width: 68ch; line-height: 1.55; }
+  .agx-lede b { font-weight: var(--cds-font-weight-medium); }
+  .agx-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+  .agx-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+  .agx-tile-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .agx-tile-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .agx-tile-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .agx-section { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .agx-section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--cds-gap-md); }
+  .agx-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .agx-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 70ch; line-height: 1.5; }
+  .agx-chart { position: relative; min-height: 320px; width: 100%; }
+  .agx-chart.short { min-height: 220px; }
+  .agx-chart svg { display: block; overflow: visible; }
+  .agx-chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .agx-chart .lbl { fill: var(--color-fg); }
+  .agx-chart .file-lbl { fill: var(--color-fg-muted); font-size: 11px; letter-spacing: .03em; }
+  .agx-chart .cell-n { font-variant-numeric: tabular-nums; pointer-events: none; }
+  .agx-chart .axis text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+  .agx-chart .axis path, .agx-chart .axis line { stroke: var(--cds-chart-axis); }
+  .agx-chart .grid line { stroke: var(--cds-chart-grid); }
+  .agx-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); line-height: 1.5; max-width: 260px; z-index: 5; }
+  .agx-tip strong { display: block; font-weight: var(--cds-font-weight-medium); color: var(--color-fg); }
+  .agx-tip span { color: var(--cds-text-secondary); display: block; }
+  .agx-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-sm); min-height: 28px; }
+  .agx-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: var(--cds-font-size-caption); cursor: pointer; }
+  .agx-chip[aria-pressed="true"] { border-color: var(--color-fg); }
+  .agx-chip:focus-visible, .agx-cellhit:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .agx-chip.dim { opacity: .45; }
+  .agx-sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .agx-tablewrap { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); }
+  .agx-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+  .agx-table th { text-align: left; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); padding: var(--cds-pad-sm) var(--cds-pad-md); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .agx-table td { padding: var(--cds-pad-sm) var(--cds-pad-md); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .agx-table tr:last-child td { border-bottom: 0; }
+  .agx-table .num { text-align: right; }
+  .agx-table code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+  .agx-table .muted { color: var(--color-fg-muted); }
+  .agx-agentcell { display: inline-flex; align-items: center; gap: 8px; }
+  .agx-pill { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; margin-left: 6px; vertical-align: 1px; }
+  .agx-pill.warn { color: var(--color-warn); }
+  .agx-pill.idle { color: var(--color-fg-muted); }
+  .agx-bad { color: var(--color-bad); }
+  .agx-empty { padding: var(--cds-pad-lg); color: var(--color-fg-muted); }
+  .agx-foot { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.6; }
+  .agx-foot summary { cursor: pointer; }
+  .agx-foot dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: var(--cds-gap-sm) 0 0; }
+  .agx-foot dt { color: var(--color-fg); }
+  .agx-foot dd { margin: 0; }
+  @media (max-width: 520px) { .agx-foot dl { grid-template-columns: 1fr; } .agx-foot dd { margin-bottom: 6px; } }
+
+  /* Class map */
+  @property --cm-spin { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+  .cm-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm) var(--cds-gap-md); }
+  .cm-play { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 5px 14px 5px 10px; cursor: pointer; }
+  .cm-play::before { content: ""; width: 0; height: 0; border-left: 8px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  .cm-play[aria-pressed="true"]::before { width: 8px; height: 10px; border: 0; background: linear-gradient(90deg, currentColor 0 3px, transparent 3px 5px, currentColor 5px 8px); }
+  .cm-play:focus-visible, .cm-scrub:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .cm-scrub { flex: 1 1 180px; min-width: 0; accent-color: var(--color-fg); }
+  .cm-time { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; min-width: 15ch; }
+  .cm-map { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-lg); min-height: 360px; }
+  .cm-file { display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-width: 0; }
+  .cm-file-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: var(--color-fg-muted); letter-spacing: .02em; }
+  .cm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px; }
+  .cm-cell { --ring: 1px; --glow: 0; position: relative; border-radius: 12px; min-width: 0; cursor: default; outline: none; }
+  .cm-glow { position: absolute; inset: 3px; border-radius: 14px; background: var(--g, transparent); filter: blur(14px) saturate(1.3); opacity: var(--glow); pointer-events: none; transition: opacity .5s var(--cds-ease-out, ease-out); }
+  .cm-ring { position: absolute; inset: 0; border-radius: inherit; background: var(--g, var(--color-border-line)); }
+  .cm-body { position: relative; margin: var(--ring); border-radius: calc(12px - var(--ring)); background: color-mix(in oklab, var(--color-panel) 90%, var(--tint, var(--color-panel))); padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; min-height: 52px; justify-content: center; transition: margin .4s var(--cds-ease-out, ease-out); }
+  .cm-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; color: var(--color-fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cm-cap { font-size: 11px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cm-cell.idle .cm-name { color: var(--color-fg-muted); }
+  .cm-cell:focus-visible .cm-ring { box-shadow: 0 0 0 2px var(--color-fg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .cm-cell.live { animation: cm-spin 9s linear infinite; }
+    .cm-cell.ping { animation: cm-ping .7s var(--cds-ease-out, ease-out), cm-spin 9s linear infinite; }
+  }
+  @keyframes cm-spin { to { --cm-spin: 360deg; } }
+  @keyframes cm-ping { 0% { transform: scale(1.06); filter: brightness(1.35); } 100% { transform: none; filter: none; } }
+</style>
+
+<div class="agx">
+  <header class="agx-head" id="overview">
+    <div class="agx-eyebrow">shopcore · agent activity · <span data-draw="window">—</span></div>
+    <h1 class="agx-title">Agent × Class Activity</h1>
+    <p class="agx-lede" id="takeaway">
+      <span data-draw="t-agents">—</span> agents logged <b data-draw="t-n">—</b> interactions with the codebase.
+      <b data-draw="t-hot">—</b> is the hotspot: <b data-draw="t-hot-agents">—</b> agents touched it and <b data-draw="t-hot-editors">—</b> of them edited it.
+      <b data-draw="t-busy">—</b> was the busiest agent, with <b data-draw="t-busy-n">—</b> interactions.
+    </p>
+  </header>
+
+  <section class="agx-tiles" id="kpis" aria-label="Summary for the window">
+    <div class="agx-tile" id="tile-interactions">
+      <span class="agx-tile-label">Interactions</span>
+      <span class="agx-tile-value" data-draw="k-n">—</span>
+      <span class="agx-tile-sub">reads, edits, tests and reviews</span>
+    </div>
+    <div class="agx-tile" id="tile-classes">
+      <span class="agx-tile-label">Classes touched</span>
+      <span class="agx-tile-value" data-draw="k-classes">—</span>
+      <span class="agx-tile-sub">of <span data-draw="k-classes-total">—</span> in the codebase</span>
+    </div>
+    <div class="agx-tile" id="tile-lines">
+      <span class="agx-tile-label">Lines changed</span>
+      <span class="agx-tile-value" data-draw="k-lines">—</span>
+      <span class="agx-tile-sub">across <span data-draw="k-edits">—</span> edits</span>
+    </div>
+    <div class="agx-tile" id="tile-failures">
+      <span class="agx-tile-label">Failed edits and tests</span>
+      <span class="agx-tile-value" data-draw="k-failed">—</span>
+      <span class="agx-tile-sub"><span data-draw="k-failrate">—</span> of edits and test runs</span>
+    </div>
+  </section>
+
+  <section class="agx-section" id="class-map">
+    <div>
+      <h2 class="agx-h2">Class map</h2>
+      <p class="agx-note">Each tile is a class in shopcore. Its ring takes the color of every agent working on it, blended where two agents meet, and each agent's arc is as long as its share of the work. A brighter ring and a stronger glow mean heavier work: a read counts 1, a test or review 2, and an edit 3 plus 1 for every 10 lines changed. Press Replay to watch the 14 days play back, with tiles flashing as agents act on them.</p>
+    </div>
+    <div class="cm-controls">
+      <button type="button" class="cm-play" id="cm-play" aria-pressed="false">Replay</button>
+      <input type="range" class="cm-scrub" id="cm-scrub" min="0" max="1000" step="1" value="1000" aria-label="Point in time to show">
+      <span class="cm-time" data-draw="cm-time">—</span>
+    </div>
+    <div class="agx-legend" data-draw="legend" data-source="by_agent" role="group" aria-label="Focus on an agent"></div>
+    <div class="cm-map" id="class-map-tiles" data-draw="classmap" data-source="weights by_class log"></div>
+  </section>
+
+  <section class="agx-section" id="matrix-section">
+    <div class="agx-section-head">
+      <div>
+        <h2 class="agx-h2">Who touches which class</h2>
+        <p class="agx-note">Each cell counts one agent's interactions with one class, grouped by file. Darker means more. Pick an agent to focus on its column; point at a cell for the breakdown.</p>
+      </div>
+    </div>
+    <div class="agx-legend" data-draw="legend" data-source="by_agent" role="group" aria-label="Focus on an agent"></div>
+    <div class="agx-chart" id="heatmap" data-draw="heatmap" data-source="matrix by_class by_agent"></div>
+  </section>
+
+  <section class="agx-section" id="timeline-section">
+    <div>
+      <h2 class="agx-h2">Activity per day</h2>
+      <p class="agx-note">Interactions per day, stacked by agent.</p>
+    </div>
+    <div class="agx-chart short" id="timeline" data-draw="timeline" data-source="daily by_agent"></div>
+  </section>
+
+  <section class="agx-section" id="agents-section">
+    <div>
+      <h2 class="agx-h2">Agents</h2>
+      <p class="agx-note">Failures count edits that broke the build and test runs that failed.</p>
+    </div>
+    <div class="agx-tablewrap">
+      <table class="agx-table" id="agents-table" data-source="by_agent" data-row-key="agent">
+        <thead><tr>
+          <th data-field="agent">Agent</th>
+          <th class="num" data-field="interactions">Interactions</th>
+          <th class="num" data-field="classes">Classes</th>
+          <th class="num" data-field="edits">Edits</th>
+          <th class="num" data-field="lines">Lines changed</th>
+          <th class="num" data-field="failures">Failures</th>
+          <th data-field="top_class">Most-touched class</th>
+        </tr></thead>
+        <tbody data-draw="agents"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="agx-section" id="classes-section">
+    <div>
+      <h2 class="agx-h2">Classes</h2>
+      <p class="agx-note"><span class="agx-pill warn" style="margin-left:0">Contested</span> marks a class edited by <span data-draw="contest-min">—</span> or more different agents in the window, where agents are most likely to overwrite each other's work. <span data-draw="classes-scope"></span></p>
+    </div>
+    <div class="agx-tablewrap">
+      <table class="agx-table" id="classes-table" data-source="by_class" data-row-key="class">
+        <thead><tr>
+          <th data-field="class">Class</th>
+          <th data-field="file">File</th>
+          <th class="num" data-field="interactions">Interactions</th>
+          <th class="num" data-field="agents">Agents</th>
+          <th class="num" data-field="editors">Editing agents</th>
+          <th data-field="top_agent">Top agent</th>
+          <th class="num" data-field="failures">Failures</th>
+          <th data-field="last_day">Last touched</th>
+        </tr></thead>
+        <tbody data-draw="classes"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="agx-foot" id="definitions">
+    <summary>What the terms mean</summary>
+    <dl>
+      <dt>Interaction</dt><dd>One logged action by an agent on a class: read, edit, test or review.</dd>
+      <dt>Editing agent</dt><dd>An agent that changed at least one line of the class in the window.</dd>
+      <dt>Failure</dt><dd>An edit that broke the build, or a test run that failed.</dd>
+      <dt>Data</dt><dd>The class list is read from the shopcore source. The activity log is simulated by a seeded script, not produced by real agents.</dd>
+    </dl>
+  </details>
+</div>
+
+<script>
+  // Shared page state and helpers
+  window.agx = window.agx || { focus: '' };
+  window.agx.CONTEST_MIN = 3; // editing agents needed to mark a class "Contested"
+  window.agx.fmt = d3.format(',');
+  window.agx.pct = d3.format('.1%');
+  window.agx.parseDay = d3.utcParse('%Y-%m-%d');
+  window.agx.fmtDay = d3.utcFormat('%b %-d');
+  window.agx.agentColor = (agents) => {
+    const m = new Map();
+    agents.forEach((a, i) => m.set(a, dash.colors[i % dash.colors.length]));
+    return m;
+  };
+  window.agx.setFocus = (agent) => {
+    window.agx.focus = window.agx.focus === agent ? '' : agent;
+    ['legend', 'heatmap', 'classes', 'classes-scope', 'agents', 'classmap'].forEach((n) => dash.draw(n));
+  };
+  window.agx.mark = (tag, text, attrs) => {
+    const e = document.createElement(tag);
+    e.textContent = text;
+    for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+    return e;
+  };
+  window.agx.pending = (el, st, msg) => {
+    el.classList.toggle('dash-skeleton', st === 'loading');
+    if (st === 'error') el.replaceChildren(window.agx.mark('div', msg || 'This part could not load.', { class: 'agx-empty' }));
+    else el.replaceChildren(st === 'loading' ? '' : '—');
+  };
+</script>
+
+<script>
+  // Calculations over the activity log
+  dash.calc('totals', {
+    inputs: ['log', 'classes'],
+    title: 'Window totals',
+    description: 'Counts over the whole activity log.',
+    fn: (log, classes) => {
+      const edits = log.filter((r) => r.action === 'edit');
+      const tests = log.filter((r) => r.action === 'test');
+      const failed = log.filter((r) => r.outcome === 'failed').length;
+      const days = log.map((r) => r.day).sort();
+      return [{
+        interactions: log.length,
+        agents: new Set(log.map((r) => r.agent)).size,
+        classes_touched: new Set(log.map((r) => r['class'])).size,
+        classes_total: classes.length,
+        edits: edits.length,
+        lines_changed: d3.sum(edits, (r) => +r.lines_changed),
+        failed,
+        fail_rate: edits.length + tests.length ? failed / (edits.length + tests.length) : 0,
+        first_day: days[0] || null,
+        last_day: days[days.length - 1] || null,
+      }];
+    },
+  });
+
+  dash.calc('matrix', {
+    inputs: ['log'],
+    title: 'Agent × class counts',
+    description: 'Interactions for every agent and class pair, split by action.',
+    fn: (log) => {
+      const g = d3.group(log, (r) => r.agent + '|' + r['class']);
+      return Array.from(g, ([key, rows]) => ({
+        key,
+        agent: rows[0].agent,
+        class: rows[0]['class'],
+        n: rows.length,
+        reads: rows.filter((r) => r.action === 'read').length,
+        edits: rows.filter((r) => r.action === 'edit').length,
+        tests: rows.filter((r) => r.action === 'test').length,
+        reviews: rows.filter((r) => r.action === 'review').length,
+        failed: rows.filter((r) => r.outcome === 'failed').length,
+      }));
+    },
+  });
+
+  dash.calc('by_agent', {
+    inputs: ['log'],
+    title: 'Per agent',
+    description: 'Each agent\'s interactions, distinct classes, edits, lines changed, failures and most-touched class.',
+    fn: (log) => Array.from(d3.group(log, (r) => r.agent), ([agent, rows]) => {
+      const byClass = d3.rollups(rows, (v) => v.length, (r) => r['class']).sort((a, b) => b[1] - a[1]);
+      const edits = rows.filter((r) => r.action === 'edit');
+      return {
+        agent,
+        interactions: rows.length,
+        classes: byClass.length,
+        edits: edits.length,
+        lines: d3.sum(edits, (r) => +r.lines_changed),
+        failures: rows.filter((r) => r.outcome === 'failed').length,
+        top_class: byClass.length ? byClass[0][0] : null,
+      };
+    }).sort((a, b) => d3.ascending(a.agent, b.agent)),
+  });
+
+  dash.calc('by_class', {
+    inputs: ['log', 'classes'],
+    title: 'Per class',
+    description: 'Each class in the codebase with its interactions, distinct agents, editing agents, top agent, failures and last day touched.',
+    fn: (log, classes) => {
+      const g = d3.group(log, (r) => r['class']);
+      return classes.map((c) => {
+        const rows = g.get(c['class']) || [];
+        const byAgent = d3.rollups(rows, (v) => v.length, (r) => r.agent).sort((a, b) => b[1] - a[1]);
+        const days = rows.map((r) => r.day).sort();
+        return {
+          class: c['class'],
+          file: c.file,
+          interactions: rows.length,
+          agents: byAgent.length,
+          editors: new Set(rows.filter((r) => r.action === 'edit').map((r) => r.agent)).size,
+          top_agent: byAgent.length ? byAgent[0][0] : null,
+          failures: rows.filter((r) => r.outcome === 'failed').length,
+          last_day: days.length ? days[days.length - 1] : null,
+        };
+      });
+    },
+  });
+
+  dash.calc('weights', {
+    inputs: ['log'],
+    title: 'Work weight per agent and class',
+    description: 'How heavily each agent worked on each class: a read counts 1, a test or review 2, an edit 3 plus 1 for every 10 lines changed.',
+    fn: (log) => Array.from(d3.group(log, (r) => r.agent + '|' + r['class']), ([key, rows]) => ({
+      key,
+      agent: rows[0].agent,
+      class: rows[0]['class'],
+      actions: rows.length,
+      edits: rows.filter((r) => r.action === 'edit').length,
+      lines: d3.sum(rows, (r) => +r.lines_changed || 0),
+      weight: Math.round(d3.sum(rows, (r) => (r.action === 'edit' ? 3 + (+r.lines_changed || 0) / 10 : r.action === 'read' ? 1 : 2)) * 10) / 10,
+    })),
+  });
+
+  dash.calc('daily', {
+    inputs: ['log'],
+    title: 'Per day and agent',
+    description: 'Interactions per day for each agent.',
+    fn: (log) => d3.rollups(log, (v) => v.length, (r) => r.day, (r) => r.agent)
+      .flatMap(([day, arr]) => arr.map(([agent, n]) => ({ key: day + '|' + agent, day, agent, n })))
+      .sort((a, b) => d3.ascending(a.day, b.day)),
+  });
+</script>
+
+<script>
+  // Headline sentence and tiles
+  const A = window.agx;
+  const tot = (name, field, fmt) => dash.draw(name, (el) => {
+    const t = dash.data('totals');
+    if (t.status !== 'ok' || !t.data.length) return A.pending(el, t.status, '—');
+    el.classList.remove('dash-skeleton');
+    el.replaceChildren(A.mark('span', fmt(t.data[0][field]), { 'data-source': 'totals', 'data-field': field, 'data-row': '0' }));
+  });
+  tot('k-n', 'interactions', A.fmt);
+  tot('t-n', 'interactions', A.fmt);
+  tot('t-agents', 'agents', (v) => String(v));
+  tot('k-classes', 'classes_touched', A.fmt);
+  tot('k-classes-total', 'classes_total', A.fmt);
+  tot('k-lines', 'lines_changed', A.fmt);
+  tot('k-edits', 'edits', A.fmt);
+  tot('k-failed', 'failed', A.fmt);
+  tot('k-failrate', 'fail_rate', A.pct);
+
+  dash.draw('window', (el) => {
+    const t = dash.data('totals');
+    if (t.status !== 'ok' || !t.data.length || !t.data[0].first_day) return A.pending(el, t.status, '—');
+    el.classList.remove('dash-skeleton');
+    const r = t.data[0];
+    el.textContent = A.fmtDay(A.parseDay(r.first_day)) + ' – ' + d3.utcFormat('%b %-d, %Y')(A.parseDay(r.last_day));
+  });
+
+  dash.draw('contest-min', (el) => { el.textContent = String(A.CONTEST_MIN); });
+
+  const hot = () => {
+    const c = dash.data('by_class');
+    if (c.status !== 'ok' || !c.data.length) return null;
+    return c.data.slice().sort((a, b) => b.editors - a.editors || b.interactions - a.interactions)[0];
+  };
+  const hotField = (name, field) => dash.draw(name, (el) => {
+    const h = hot();
+    if (!h) return A.pending(el, dash.data('by_class').status, '—');
+    el.classList.remove('dash-skeleton');
+    el.replaceChildren(A.mark('span', String(h[field]), { 'data-source': 'by_class', 'data-field': field, 'data-where': 'class=' + encodeURIComponent(h['class']) }));
+  });
+  hotField('t-hot', 'class');
+  hotField('t-hot-agents', 'agents');
+  hotField('t-hot-editors', 'editors');
+
+  const busy = () => {
+    const a = dash.data('by_agent');
+    if (a.status !== 'ok' || !a.data.length) return null;
+    return a.data.slice().sort((x, y) => y.interactions - x.interactions)[0];
+  };
+  dash.draw('t-busy', (el) => {
+    const b = busy();
+    if (!b) return A.pending(el, dash.data('by_agent').status, '—');
+    el.classList.remove('dash-skeleton');
+    el.replaceChildren(A.mark('span', b.agent, { 'data-source': 'by_agent', 'data-field': 'agent', 'data-where': 'agent=' + encodeURIComponent(b.agent) }));
+  });
+  dash.draw('t-busy-n', (el) => {
+    const b = busy();
+    if (!b) return A.pending(el, dash.data('by_agent').status, '—');
+    el.classList.remove('dash-skeleton');
+    el.replaceChildren(A.mark('span', A.fmt(b.interactions), { 'data-source': 'by_agent', 'data-field': 'interactions', 'data-where': 'agent=' + encodeURIComponent(b.agent) }));
+  });
+</script>
+
+<script>
+  // Legend chips that focus one agent
+  dash.draw('legend', (el) => {
+    const A = window.agx;
+    const a = dash.data('by_agent');
+    if (a.status !== 'ok') return A.pending(el, a.status, 'Agents could not load.');
+    el.classList.remove('dash-skeleton');
+    const agents = a.data.map((r) => r.agent);
+    const color = A.agentColor(agents);
+    el.replaceChildren(...agents.map((ag) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'agx-chip' + (A.focus && A.focus !== ag ? ' dim' : '');
+      b.setAttribute('aria-pressed', String(A.focus === ag));
+      const sw = document.createElement('span');
+      sw.className = 'agx-sw';
+      sw.style.background = color.get(ag);
+      b.append(sw, document.createTextNode(ag));
+      b.addEventListener('click', () => A.setFocus(ag));
+      return b;
+    }));
+  });
+</script>
+
+<script>
+  // Heatmap: classes (rows, grouped by file) × agents (columns)
+  dash.draw('heatmap', (el) => {
+    const A = window.agx;
+    const m = dash.data('matrix'), c = dash.data('by_class'), a = dash.data('by_agent');
+    const st = [m, c, a].find((d) => d.status !== 'ok');
+    if (st) return A.pending(el, st.status, 'The activity log could not load, so the matrix is empty.');
+    el.classList.remove('dash-skeleton');
+
+    const agents = a.data.map((r) => r.agent);
+    const color = A.agentColor(agents);
+    const cell = new Map(m.data.map((r) => [r.agent + '|' + r['class'], r]));
+    const max = d3.max(m.data, (r) => r.n) || 1;
+    const files = d3.groups(c.data, (r) => r.file)
+      .map(([file, rows]) => [file, rows.slice().sort((x, y) => y.interactions - x.interactions)])
+      .sort((x, y) => d3.sum(y[1], (r) => r.interactions) - d3.sum(x[1], (r) => r.interactions));
+
+    const W = Math.max(280, el.clientWidth);
+    const rowH = 28, fileH = 24, headH = 30, totW = 52;
+    const labelW = Math.min(176, Math.max(110, W * 0.32));
+    const colW = Math.max(30, (W - labelW - totW) / agents.length);
+    let y = headH;
+    const layout = [];
+    files.forEach(([file, rows]) => {
+      layout.push({ type: 'file', file, y }); y += fileH;
+      rows.forEach((r) => { layout.push({ type: 'row', r, y }); y += rowH; });
+    });
+    const H = y + 4;
+
+    el.replaceChildren();
+    const svg = d3.select(el).append('svg')
+      .attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('role', 'img')
+      .attr('aria-label', `Heatmap of ${m.data.length} agent and class pairs: interactions of ${agents.length} agents with ${c.data.length} classes.`);
+
+    const short = (s) => (colW < 58 ? s.slice(0, Math.max(3, Math.floor(colW / 8))) : s);
+    svg.append('g').selectAll('text').data(agents).join('text')
+      .attr('x', (d, i) => labelW + i * colW + colW / 2).attr('y', headH - 10)
+      .attr('text-anchor', 'middle').attr('class', 'lbl')
+      .style('opacity', (d) => (A.focus && A.focus !== d ? 0.35 : 1))
+      .text(short);
+    svg.append('text').attr('x', W - 4).attr('y', headH - 10).attr('text-anchor', 'end').text('Total');
+
+    const tip = d3.select(el).append('div').attr('class', 'agx-tip').attr('hidden', '');
+    const showTip = (event, ag, r) => {
+      const v = cell.get(ag + '|' + r['class']);
+      const node = tip.node();
+      node.replaceChildren(
+        A.mark('strong', `${ag} → ${r['class']}`),
+        A.mark('span', v ? `${A.fmt(v.n)} interactions` : 'No interactions'),
+        ...(v ? [A.mark('span', `${v.reads} reads · ${v.edits} edits · ${v.tests} tests · ${v.reviews} reviews`),
+                 A.mark('span', `${v.failed} failed`)] : []),
+        A.mark('span', r.file));
+      node.hidden = false;
+      const box = el.getBoundingClientRect();
+      const px = (event.clientX ?? (box.left + labelW)) - box.left, py = (event.clientY ?? box.top) - box.top;
+      const tw = node.offsetWidth, th = node.offsetHeight;
+      node.style.left = Math.max(0, Math.min(W - tw, px + 12)) + 'px';
+      node.style.top = Math.max(0, py - th - 10) + 'px';
+    };
+    const hideTip = () => { tip.node().hidden = true; };
+
+    layout.forEach((it) => {
+      if (it.type === 'file') {
+        svg.append('text').attr('class', 'file-lbl').attr('x', 0).attr('y', it.y + fileH - 7).text(it.file.replace('shopcore/', ''));
+        svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', it.y + 3).attr('y2', it.y + 3)
+          .style('stroke', 'var(--cds-chart-grid)');
+        return;
+      }
+      const r = it.r;
+      const g = svg.append('g').attr('transform', `translate(0,${it.y})`);
+      g.append('text').attr('class', 'lbl').attr('x', 10).attr('y', rowH / 2 + 4)
+        .style('opacity', r.interactions ? 1 : 0.5)
+        .text(r['class']);
+      agents.forEach((ag, i) => {
+        const v = cell.get(ag + '|' + r['class']);
+        const n = v ? v.n : 0;
+        const t = n / max;
+        const dim = A.focus && A.focus !== ag;
+        const x = labelW + i * colW;
+        const hit = g.append('g').attr('class', 'agx-cellhit').attr('tabindex', 0)
+          .attr('aria-label', `${ag} and ${r['class']}: ${n} interactions`);
+        hit.append('rect').attr('x', x + 1.5).attr('y', 2).attr('width', colW - 3).attr('height', rowH - 4).attr('rx', 4)
+          .style('fill', n ? color.get(ag) : 'transparent')
+          .style('fill-opacity', n ? (dim ? 0.08 : 0.12 + 0.88 * Math.sqrt(t)) : 0)
+          .style('stroke', n ? 'none' : 'var(--cds-chart-grid)');
+        if (n) {
+          hit.append('text').attr('class', 'cell-n').attr('x', x + colW / 2).attr('y', rowH / 2 + 4).attr('text-anchor', 'middle')
+            .style('fill', !dim && Math.sqrt(t) > 0.55 ? 'var(--color-bg)' : (dim ? 'var(--cds-text-secondary)' : 'var(--color-fg)'))
+            .text(n);
+        }
+        hit.on('pointermove', (e) => showTip(e, ag, r)).on('pointerleave', hideTip)
+          .on('focus', (e) => showTip(e, ag, r)).on('blur', hideTip)
+          .on('click', () => A.setFocus(ag));
+      });
+      g.append('text').attr('x', W - 4).attr('y', rowH / 2 + 4).attr('text-anchor', 'end').attr('class', 'lbl cell-n')
+        .text(A.fmt(r.interactions));
+    });
+  });
+</script>
+
+<script>
+  // Stacked daily bars
+  dash.draw('timeline', (el) => {
+    const A = window.agx;
+    const d = dash.data('daily'), a = dash.data('by_agent');
+    const st = [d, a].find((x) => x.status !== 'ok');
+    if (st) return A.pending(el, st.status, 'The activity log could not load, so there is no timeline.');
+    el.classList.remove('dash-skeleton');
+    const agents = a.data.map((r) => r.agent);
+    const color = A.agentColor(agents);
+    const days = Array.from(new Set(d.data.map((r) => r.day))).sort();
+    const wide = days.map((day) => {
+      const o = { day };
+      agents.forEach((ag) => { o[ag] = 0; });
+      return o;
+    });
+    const idx = new Map(days.map((day, i) => [day, i]));
+    d.data.forEach((r) => { wide[idx.get(r.day)][r.agent] = r.n; });
+    const series = d3.stack().keys(agents)(wide);
+    const yMax = d3.max(wide, (o) => d3.sum(agents, (ag) => o[ag])) || 1;
+
+    const W = Math.max(280, el.clientWidth), H = 220;
+    el.replaceChildren();
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('role', 'img').attr('aria-label', `Stacked bars of interactions per day by agent over ${days.length} days.`);
+    const y = d3.scaleLinear().domain([0, yMax]).nice().range([H - 24, 8]);
+    const probe = svg.append('text').text(A.fmt(y.domain()[1]));
+    const left = Math.ceil(probe.node().getComputedTextLength()) + 10;
+    probe.remove();
+    const x = d3.scaleBand().domain(days).range([left, W - 4]).padding(0.22);
+
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${left},0)`)
+      .call(d3.axisLeft(y).ticks(4).tickSize(-(W - left - 4)).tickFormat(''))
+      .call((g) => g.select('.domain').remove());
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${left},0)`)
+      .call(d3.axisLeft(y).ticks(4).tickSize(0).tickPadding(6).tickFormat(A.fmt))
+      .call((g) => g.select('.domain').remove());
+    const every = Math.max(1, Math.ceil(days.length / Math.floor((W - left) / 56)));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - 24})`)
+      .call(d3.axisBottom(x).tickValues(days.filter((_, i) => i % every === 0)).tickFormat((s) => A.fmtDay(A.parseDay(s))).tickSize(0).tickPadding(8))
+      .call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)'));
+
+    const tip = d3.select(el).append('div').attr('class', 'agx-tip').attr('hidden', '');
+    svg.append('g').selectAll('g').data(series).join('g')
+      .style('fill', (s) => color.get(s.key))
+      .selectAll('rect').data((s) => s.map((p) => Object.assign(p, { key: s.key }))).join('rect')
+      .attr('x', (p) => x(p.data.day)).attr('width', x.bandwidth())
+      .attr('y', (p) => y(p[1])).attr('height', (p) => Math.max(0, y(p[0]) - y(p[1])));
+
+    svg.append('g').selectAll('rect').data(wide).join('rect')
+      .attr('x', (o) => x(o.day) - x.step() * x.paddingInner() / 2).attr('width', x.step())
+      .attr('y', 0).attr('height', H - 24).style('fill', 'transparent')
+      .on('pointermove', (e, o) => {
+        const node = tip.node();
+        const total = d3.sum(agents, (ag) => o[ag]);
+        node.replaceChildren(
+          A.mark('strong', `${d3.utcFormat('%a %b %-d')(A.parseDay(o.day))} · ${A.fmt(total)}`),
+          ...agents.filter((ag) => o[ag]).sort((p, q) => o[q] - o[p]).map((ag) => A.mark('span', `${ag}: ${o[ag]}`)));
+        node.hidden = false;
+        const box = el.getBoundingClientRect();
+        const px = e.clientX - box.left, py = e.clientY - box.top;
+        node.style.left = Math.max(0, Math.min(W - node.offsetWidth, px + 12)) + 'px';
+        node.style.top = Math.max(0, py - node.offsetHeight - 10) + 'px';
+      })
+      .on('pointerleave', () => { tip.node().hidden = true; });
+  });
+</script>
+
+<script>
+  // Class map: blended agent rings, brightness by work weight, optional replay
+  (function () {
+    const A = window.agx;
+    const HOUR = 3600e3;
+    const STEP = 2 * HOUR;          // simulated time per replay tick
+    const TICK_MS = 90;             // real time per tick
+    const DECAY = 8 * HOUR;         // how long a burst of work keeps glowing
+    const REPLAY_FULL = 14;         // decayed weight that counts as full brightness
+    const eventWeight = (r) => (r.action === 'edit' ? 3 + (+r.lines_changed || 0) / 10 : r.action === 'read' ? 1 : 2);
+    const cm = A.cm = A.cm || { mode: 'all', t: 0, playing: false, timer: null, start: 0, end: 0 };
+    const space = CSS.supports('background', 'conic-gradient(in oklch, red, blue)') ? ' in oklch' : '';
+
+    // Build a closed conic gradient: each agent holds a plateau of its color at the
+    // middle of its arc, and neighbours blend into each other between plateaus.
+    A.ringGradient = (parts) => {
+      if (!parts.length) return null;
+      const col = (p) => `color-mix(in oklab, ${p.color} ${Math.round(p.a * 100)}%, transparent)`;
+      if (parts.length === 1) return `conic-gradient(from var(--cm-spin)${space}, ${col(parts[0])} 0deg 360deg)`;
+      const total = d3.sum(parts, (p) => p.w);
+      let acc = 0;
+      const arcs = parts.map((p) => {
+        const s = (p.w / total) * 360;
+        const mid = acc + s / 2, half = Math.max(4, s * 0.3);
+        acc += s;
+        return { c: col(p), a: mid - half, b: mid + half };
+      });
+      const first = arcs[0], last = arcs[arcs.length - 1];
+      const stops = [`${last.c} ${(last.b - 360).toFixed(1)}deg`]
+        .concat(arcs.map((r) => `${r.c} ${r.a.toFixed(1)}deg ${r.b.toFixed(1)}deg`))
+        .concat([`${first.c} ${(first.a + 360).toFixed(1)}deg`]);
+      return `conic-gradient(from var(--cm-spin)${space}, ${stops.join(', ')})`;
+    };
+
+    const stop = () => { if (cm.timer) clearInterval(cm.timer); cm.timer = null; cm.playing = false; };
+    const sync = () => {
+      document.querySelectorAll('#cm-play').forEach((b) => b.setAttribute('aria-pressed', String(cm.playing)));
+      document.querySelectorAll('#cm-scrub').forEach((s) => {
+        s.value = cm.mode === 'all' || cm.end <= cm.start ? '1000' : String(Math.round(((cm.t - cm.start) / (cm.end - cm.start)) * 1000));
+      });
+      dash.draw('classmap');
+      dash.draw('cm-time');
+    };
+    const tick = () => {
+      cm.t += STEP;
+      if (cm.t >= cm.end) { stop(); cm.mode = 'all'; }
+      sync();
+    };
+    document.querySelectorAll('#cm-play').forEach((b) => b.addEventListener('click', () => {
+      if (!(cm.end > cm.start)) return;
+      if (cm.playing) { stop(); sync(); return; }
+      if (cm.mode === 'all' || cm.t >= cm.end) cm.t = cm.start;
+      cm.mode = 'replay';
+      cm.playing = true;
+      cm.timer = setInterval(tick, TICK_MS);
+      sync();
+    }));
+    document.querySelectorAll('#cm-scrub').forEach((s) => s.addEventListener('input', () => {
+      if (!(cm.end > cm.start)) return;
+      stop();
+      const v = +s.value;
+      if (v >= 1000) cm.mode = 'all';
+      else { cm.mode = 'replay'; cm.t = cm.start + (v / 1000) * (cm.end - cm.start); }
+      sync();
+    }));
+
+    dash.draw('cm-time', (el) => {
+      const t = dash.data('totals');
+      if (cm.mode === 'replay') { el.textContent = d3.utcFormat('%a %b %-d · %H:00 UTC')(new Date(cm.t)); return; }
+      if (t.status !== 'ok' || !t.data.length || !t.data[0].first_day) { el.textContent = '—'; return; }
+      const r = t.data[0];
+      el.textContent = `All activity · ${A.fmtDay(A.parseDay(r.first_day))} – ${A.fmtDay(A.parseDay(r.last_day))}`;
+    });
+
+    dash.draw('classmap', {
+      mount: (el) => ({ key: null, cells: new Map(), events: null, logRef: null, prevT: null, tip: null }),
+      update: (el, made) => {
+        const w = dash.data('weights'), c = dash.data('by_class'), a = dash.data('by_agent'), lg = dash.data('log');
+        const bad = [w, c, a, lg].find((d) => d.status !== 'ok');
+        if (bad) { made.key = null; return A.pending(el, bad.status, 'The activity log could not load, so the class map is empty.'); }
+        el.classList.remove('dash-skeleton');
+
+        const agents = a.data.map((r) => r.agent);
+        const color = A.agentColor(agents);
+
+        // Parse the log once for replay
+        if (made.logRef !== lg.data) {
+          made.logRef = lg.data;
+          made.events = lg.data.map((r) => ({ t: Date.parse(r.ts), agent: r.agent, cls: r['class'], action: r.action, lines: +r.lines_changed || 0, w: eventWeight(r) }))
+            .filter((e) => !Number.isNaN(e.t)).sort((x, y) => x.t - y.t);
+          if (made.events.length) {
+            const d0 = new Date(made.events[0].t);
+            cm.start = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate());
+            cm.end = made.events[made.events.length - 1].t + HOUR;
+          }
+        }
+
+        // (Re)build tiles when the class list changes
+        const files = d3.groups(c.data, (r) => r.file)
+          .map(([file, rows]) => [file, rows.slice().sort((x, y) => y.interactions - x.interactions)])
+          .sort((x, y) => d3.sum(y[1], (r) => r.interactions) - d3.sum(x[1], (r) => r.interactions));
+        const key = files.map(([f, rows]) => f + ':' + rows.map((r) => r['class']).join(',')).join('|');
+        if (made.key !== key) {
+          made.key = key;
+          made.cells = new Map();
+          el.replaceChildren();
+          files.forEach(([file, rows]) => {
+            const g = A.mark('div', '', { class: 'cm-file' });
+            g.append(A.mark('div', file, { class: 'cm-file-name' }));
+            const tiles = A.mark('div', '', { class: 'cm-tiles' });
+            rows.forEach((r) => {
+              const cell = A.mark('div', '', { class: 'cm-cell idle', tabindex: '0', role: 'group' });
+              const body = A.mark('div', '', { class: 'cm-body' });
+              const cap = A.mark('div', '', { class: 'cm-cap' });
+              body.append(A.mark('div', r['class'], { class: 'cm-name' }), cap);
+              cell.append(A.mark('div', '', { class: 'cm-glow' }), A.mark('div', '', { class: 'cm-ring' }), body);
+              cell.addEventListener('animationend', (e) => { if (e.animationName === 'cm-ping') cell.classList.remove('ping'); });
+              tiles.append(cell);
+              made.cells.set(r['class'], { cell, cap, row: r });
+            });
+            g.append(tiles);
+            el.append(g);
+          });
+          made.tip = A.mark('div', '', { class: 'agx-tip', hidden: '' });
+          el.append(made.tip);
+          made.cells.forEach((o, cls) => {
+            const show = (ev) => {
+              const tip = made.tip;
+              const parts = (made.lastParts.get(cls) || []);
+              const wd = dash.data('weights');
+              const allTime = (wd.status === 'ok' ? wd.data : []).filter((p) => p['class'] === cls).sort((x, y) => y.weight - x.weight);
+              tip.replaceChildren(A.mark('strong', cls),
+                A.mark('span', o.row.file),
+                ...(cm.mode === 'replay'
+                  ? (parts.length ? parts.map((p) => A.mark('span', `${p.agent}: active, weight ${p.w.toFixed(1)} now`)) : [A.mark('span', 'Quiet at this moment')])
+                  : (allTime.length ? allTime.map((p) => A.mark('span', `${p.agent}: ${p.actions} actions, ${p.edits} edits, +${A.fmt(p.lines)} lines`)) : [A.mark('span', 'No agent touched this class')])));
+              tip.hidden = false;
+              const box = el.getBoundingClientRect(), cb = o.cell.getBoundingClientRect();
+              const px = ev && ev.clientX != null ? ev.clientX - box.left : cb.left - box.left + cb.width / 2;
+              const py = ev && ev.clientY != null ? ev.clientY - box.top : cb.top - box.top;
+              tip.style.left = Math.max(0, Math.min(el.clientWidth - tip.offsetWidth, px + 12)) + 'px';
+              tip.style.top = Math.max(0, py - tip.offsetHeight - 12) + 'px';
+            };
+            o.cell.addEventListener('pointermove', show);
+            o.cell.addEventListener('focus', () => show(null));
+            o.cell.addEventListener('pointerleave', () => { made.tip.hidden = true; });
+            o.cell.addEventListener('blur', () => { made.tip.hidden = true; });
+          });
+        }
+
+        // Work per class: all-time weights, or decayed weights at the replay moment
+        const per = new Map(); // class -> [{agent, w}]
+        const pinged = new Set();
+        const latest = new Map();
+        if (cm.mode === 'replay') {
+          const t = cm.t, from = t - DECAY * 4;
+          const prev = made.prevT != null && made.prevT < t && t - made.prevT <= STEP * 3 ? made.prevT : t - STEP;
+          for (const e of made.events) {
+            if (e.t > t) break;
+            if (e.t < from) continue;
+            const dw = e.w * Math.exp(-(t - e.t) / DECAY);
+            const list = per.get(e.cls) || per.set(e.cls, new Map()).get(e.cls);
+            list.set(e.agent, (list.get(e.agent) || 0) + dw);
+            latest.set(e.cls, e);
+            if (e.t > prev) pinged.add(e.cls);
+          }
+          made.prevT = t;
+        } else {
+          made.prevT = null;
+          w.data.forEach((p) => {
+            const list = per.get(p['class']) || per.set(p['class'], new Map()).get(p['class']);
+            list.set(p.agent, p.weight);
+          });
+        }
+        const maxPair = cm.mode === 'replay' ? REPLAY_FULL / 2 : (d3.max(w.data, (p) => p.weight) || 1);
+        const totals = new Map(Array.from(per, ([cls, m]) => [cls, d3.sum(m.values())]));
+        const maxTotal = cm.mode === 'replay' ? REPLAY_FULL : (d3.max(totals.values()) || 1);
+        made.lastParts = new Map();
+
+        made.cells.forEach((o, cls) => {
+          const m = per.get(cls) || new Map();
+          const parts = agents
+            .filter((ag) => m.get(ag) > 0.05 && (!A.focus || A.focus === ag))
+            .map((ag) => {
+              const v = m.get(ag);
+              return { agent: ag, color: color.get(ag), w: v, a: Math.min(1, 0.28 + 0.72 * Math.sqrt(v / maxPair)) };
+            });
+          made.lastParts.set(cls, parts);
+          const total = d3.sum(parts, (p) => p.w);
+          const k = Math.min(1, Math.sqrt(total / maxTotal));
+          const g = A.ringGradient(parts);
+          const cell = o.cell;
+          cell.classList.toggle('idle', !g);
+          cell.classList.toggle('live', cm.mode === 'replay' && !!g);
+          if (g) {
+            cell.style.setProperty('--g', g);
+            cell.style.setProperty('--glow', (0.12 + 0.78 * k).toFixed(3));
+            cell.style.setProperty('--ring', (1.5 + 3 * k).toFixed(1) + 'px');
+            const top = parts.slice().sort((x, y) => y.w - x.w)[0];
+            cell.style.setProperty('--tint', top.color);
+          } else {
+            cell.style.removeProperty('--g');
+            cell.style.setProperty('--glow', '0');
+            cell.style.setProperty('--ring', '1px');
+            cell.style.removeProperty('--tint');
+          }
+          cell.setAttribute('aria-label', `${cls}: ${parts.length ? parts.map((p) => p.agent).join(', ') : 'no activity'}`);
+
+          // Caption: all-time counts (marked), or the latest action during replay
+          if (cm.mode === 'replay') {
+            const e = latest.get(cls);
+            o.cap.textContent = e ? `${e.agent} · ${e.action}${e.action === 'edit' ? ' +' + e.lines : ''}` : 'quiet';
+          } else {
+            const where = 'class=' + encodeURIComponent(cls);
+            o.cap.replaceChildren(
+              A.mark('span', A.fmt(o.row.interactions), { 'data-source': 'by_class', 'data-field': 'interactions', 'data-where': where }),
+              document.createTextNode(' actions · '),
+              A.mark('span', String(o.row.agents), { 'data-source': 'by_class', 'data-field': 'agents', 'data-where': where }),
+              document.createTextNode(o.row.agents === 1 ? ' agent' : ' agents'));
+          }
+          if (pinged.has(cls) && (!A.focus || (latest.get(cls) && latest.get(cls).agent === A.focus))) {
+            cell.classList.remove('ping');
+            void cell.offsetWidth;
+            cell.classList.add('ping');
+          }
+        });
+      },
+      unmount: () => { stop(); },
+    });
+  })();
+</script>
+
+<script>
+  // Tables
+  dash.draw('agents', (tb) => {
+    const A = window.agx;
+    const a = dash.data('by_agent');
+    if (a.status !== 'ok') {
+      tb.replaceChildren();
+      if (a.status === 'error') { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 7; td.className = 'agx-empty'; td.textContent = 'The activity log could not load.'; }
+      return;
+    }
+    const color = A.agentColor(a.data.map((r) => r.agent));
+    tb.replaceChildren(...a.data.map((r) => {
+      const tr = document.createElement('tr');
+      if (A.focus && A.focus !== r.agent) tr.style.opacity = '0.45';
+      const first = document.createElement('td');
+      const wrap = A.mark('span', '', { class: 'agx-agentcell' });
+      const sw = A.mark('span', '', { class: 'agx-sw' });
+      sw.style.background = color.get(r.agent);
+      wrap.append(sw, document.createTextNode(r.agent));
+      first.append(wrap);
+      tr.append(first,
+        A.mark('td', A.fmt(r.interactions), { class: 'num' }),
+        A.mark('td', A.fmt(r.classes), { class: 'num' }),
+        A.mark('td', A.fmt(r.edits), { class: 'num' }),
+        A.mark('td', A.fmt(r.lines), { class: 'num' }),
+        A.mark('td', A.fmt(r.failures), { class: 'num' + (r.failures ? ' agx-bad' : '') }));
+      const tc = document.createElement('td');
+      tc.append(A.mark('code', r.top_class || '—'));
+      tr.append(tc);
+      return tr;
+    }));
+  });
+
+  dash.draw('classes-scope', (el) => {
+    const A = window.agx;
+    el.textContent = A.focus ? `Showing only classes ${A.focus} touched; pick ${A.focus} again to show all.` : '';
+  });
+
+  dash.draw('classes', (tb) => {
+    const A = window.agx;
+    const c = dash.data('by_class'), m = dash.data('matrix');
+    if (c.status !== 'ok' || m.status !== 'ok') {
+      tb.replaceChildren();
+      if (c.status === 'error' || m.status === 'error') { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 8; td.className = 'agx-empty'; td.textContent = 'The activity log could not load.'; }
+      return;
+    }
+    const touched = new Set(m.data.filter((r) => r.agent === A.focus).map((r) => r['class']));
+    const rows = c.data.filter((r) => !A.focus || touched.has(r['class']))
+      .sort((x, y) => y.editors - x.editors || y.interactions - x.interactions);
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      const name = document.createElement('td');
+      name.append(A.mark('code', r['class']));
+      if (r.editors >= A.CONTEST_MIN) name.append(A.mark('span', 'Contested', { class: 'agx-pill warn' }));
+      if (!r.interactions) name.append(A.mark('span', 'Untouched', { class: 'agx-pill idle' }));
+      tr.append(name,
+        A.mark('td', r.file, { class: 'muted' }),
+        A.mark('td', A.fmt(r.interactions), { class: 'num' }),
+        A.mark('td', A.fmt(r.agents), { class: 'num' }),
+        A.mark('td', A.fmt(r.editors), { class: 'num' }),
+        A.mark('td', r.top_agent || '—'),
+        A.mark('td', A.fmt(r.failures), { class: 'num' + (r.failures ? ' agx-bad' : '') }),
+        A.mark('td', r.last_day ? A.fmtDay(A.parseDay(r.last_day)) : '—', { class: 'muted' }));
+      return tr;
+    }));
+  });
+</script>

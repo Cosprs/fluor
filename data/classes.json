@@ -1,0 +1,160 @@
+{
+"rows": [
+{
+"class": "Cart",
+"file": "shopcore/cart.py",
+"line": 7,
+"loc": 19,
+"methods": 4,
+"bases": "-"
+},
+{
+"class": "PricingEngine",
+"file": "shopcore/cart.py",
+"line": 28,
+"loc": 15,
+"methods": 2,
+"bases": "-"
+},
+{
+"class": "CheckoutError",
+"file": "shopcore/checkout.py",
+"line": 14,
+"loc": 2,
+"methods": 0,
+"bases": "Exception"
+},
+{
+"class": "CheckoutService",
+"file": "shopcore/checkout.py",
+"line": 18,
+"loc": 33,
+"methods": 2,
+"bases": "-"
+},
+{
+"class": "OutOfStockError",
+"file": "shopcore/inventory.py",
+"line": 7,
+"loc": 4,
+"methods": 1,
+"bases": "Exception"
+},
+{
+"class": "InventoryRepository",
+"file": "shopcore/inventory.py",
+"line": 13,
+"loc": 23,
+"methods": 4,
+"bases": "-"
+},
+{
+"class": "OrderStatus",
+"file": "shopcore/models.py",
+"line": 7,
+"loc": 5,
+"methods": 0,
+"bases": "Enum"
+},
+{
+"class": "Customer",
+"file": "shopcore/models.py",
+"line": 15,
+"loc": 5,
+"methods": 0,
+"bases": "-"
+},
+{
+"class": "Product",
+"file": "shopcore/models.py",
+"line": 23,
+"loc": 5,
+"methods": 0,
+"bases": "-"
+},
+{
+"class": "LineItem",
+"file": "shopcore/models.py",
+"line": 31,
+"loc": 7,
+"methods": 1,
+"bases": "-"
+},
+{
+"class": "Order",
+"file": "shopcore/models.py",
+"line": 41,
+"loc": 11,
+"methods": 1,
+"bases": "-"
+},
+{
+"class": "EmailTemplate",
+"file": "shopcore/notifications.py",
+"line": 5,
+"loc": 7,
+"methods": 1,
+"bases": "-"
+},
+{
+"class": "NotificationService",
+"file": "shopcore/notifications.py",
+"line": 14,
+"loc": 14,
+"methods": 4,
+"bases": "-"
+},
+{
+"class": "PaymentResult",
+"file": "shopcore/payments.py",
+"line": 9,
+"loc": 4,
+"methods": 0,
+"bases": "-"
+},
+{
+"class": "PaymentGateway",
+"file": "shopcore/payments.py",
+"line": 15,
+"loc": 6,
+"methods": 2,
+"bases": "ABC"
+},
+{
+"class": "FakeGateway",
+"file": "shopcore/payments.py",
+"line": 23,
+"loc": 18,
+"methods": 3,
+"bases": "PaymentGateway"
+},
+{
+"class": "ShippingCalculator",
+"file": "shopcore/shipping.py",
+"line": 8,
+"loc": 10,
+"methods": 1,
+"bases": "-"
+},
+{
+"class": "Dispatcher",
+"file": "shopcore/shipping.py",
+"line": 20,
+"loc": 9,
+"methods": 2,
+"bases": "-"
+}
+],
+"meta": [
+{
+"label": "simulate_agent_log.py",
+"value": "\"\"\"Build the dashboard's two data files from the shopcore codebase.\n\n1. classes.json  - every class in shopcore/, found with Python's ast module\n                   (file, line span, method count). This part is real.\n2. agent_log.json - a SIMULATED activity log of six AI agents reading,\n                   editing, testing and reviewing those classes over 14 days.\n                   Each agent has a role-based affinity for certain classes;\n                   a fixed random seed makes the output reproducible.\n\nUsage: python tools/simulate_agent_log.py  (run from the project root)\n\"\"\"\nimport ast\nimport json\nimport random\nfrom datetime import datetime, timedelta, timezone\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parent.parent\nSRC = ROOT / \"shopcore\"\nOUT = ROOT / \"data\"\nSEED = 42\nDAYS = 14\nEND = datetime(2026, 12, 3, 23, 59, tzinfo=timezone.utc)\n\n\ndef scan_classes():\n    classes = []\n    for path in sorted(SRC.glob(\"*.py\")):\n        tree = ast.parse(path.read_text(encoding=\"utf-8\"))\n        for node in tree.body:\n            if isinstance(node, ast.ClassDef):\n                methods = [n for n in node.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]\n                bases = [ast.unparse(b) for b in node.bases]\n                classes.append({\n                    \"class\": node.name,\n                    \"file\": f\"shopcore/{path.name}\",\n                    \"line\": node.lineno,\n                    \"loc\": node.end_lineno - node.lineno + 1,\n                    \"methods\": len(methods),\n                    \"bases\": \", \".join(bases) or \"-\",\n                })\n    return classes\n\n\n# Role -> (weight per class, action mix). Unlisted classes get weight 1.\nAGENTS = {\n    \"Planner\":   ({\"CheckoutService\": 6, \"Order\": 5, \"Cart\": 3, \"PaymentGateway\": 3},\n                  {\"read\": 0.85, \"review\": 0.15}),\n    \"Coder\":     ({\"CheckoutService\": 9, \"PricingEngine\": 8, \"Cart\": 6, \"InventoryRepository\": 6,\n                   \"ShippingCalculator\": 4, \"FakeGateway\": 3},\n                  {\"read\": 0.35, \"edit\": 0.55, \"test\": 0.10}),\n    \"Tester\":    ({\"FakeGateway\": 8, \"CheckoutService\": 7, \"InventoryRepository\": 6, \"PricingEngine\": 5,\n                   \"OutOfStockError\": 4, \"CheckoutError\": 4},\n                  {\"read\": 0.25, \"test\": 0.65, \"edit\": 0.10}),\n    \"Reviewer\":  ({\"CheckoutService\": 7, \"PricingEngine\": 6, \"InventoryRepository\": 4, \"Cart\": 4},\n                  {\"read\": 0.30, \"review\": 0.70}),\n    \"DocWriter\": ({\"EmailTemplate\": 6, \"NotificationService\": 6, \"Order\": 4, \"Customer\": 4, \"Product\": 3},\n                  {\"read\": 0.55, \"edit\": 0.45}),\n    \"SecAuditor\": ({\"PaymentGateway\": 9, \"FakeGateway\": 8, \"PaymentResult\": 5, \"Customer\": 5,\n                    \"CheckoutService\": 4},\n                   {\"read\": 0.60, \"review\": 0.40}),\n}\nEVENTS_PER_DAY = {\"Planner\": 6, \"Coder\": 22, \"Tester\": 18, \"Reviewer\": 10, \"DocWriter\": 7, \"SecAuditor\": 6}\n\n\ndef pick(rng, weights: dict):\n    keys = list(weights)\n    return rng.choices(keys, weights=[weights[k] for k in keys])[0]\n\n\ndef simulate(classes):\n    rng = random.Random(SEED)\n    by_name = {c[\"class\"]: c for c in classes}\n    rows = []\n    for d in range(DAYS):\n        day = (END - timedelta(days=DAYS - 1 - d)).replace(hour=0, minute=0)\n        ramp = 0.6 + 0.8 * d / (DAYS - 1)  # activity grows over the sprint\n        for agent, (aff, mix) in AGENTS.items():\n            n = max(1, round(rng.gauss(EVENTS_PER_DAY[agent] * ramp, 3)))\n            weights = {c: aff.get(c, 1) for c in by_name}\n            for _ in range(n):\n                cls = pick(rng, weights)\n                action = pick(rng, mix)\n                ts = day + timedelta(minutes=rng.randint(0, 24 * 60 - 1))\n                lines = rng.randint(2, 60) if action == \"edit\" else 0\n                fail_p = {\"test\": 0.18, \"edit\": 0.06}.get(action, 0.0)\n                if cls in (\"CheckoutService\", \"InventoryRepository\"):\n                    fail_p *= 1.6  # the concurrency-heavy classes break more often\n                rows.append({\n                    \"ts\": ts.strftime(\"%Y-%m-%dT%H:%M:%SZ\"),\n                    \"day\": ts.strftime(\"%Y-%m-%d\"),\n                    \"agent\": agent,\n                    \"class\": cls,\n                    \"file\": by_name[cls][\"file\"],\n                    \"action\": action,\n                    \"lines_changed\": lines,\n                    \"outcome\": \"failed\" if rng.random() < fail_p else \"ok\",\n                })\n    rows.sort(key=lambda r: r[\"ts\"])\n    return rows\n\n\ndef main():\n    OUT.mkdir(exist_ok=True)\n    code = Path(__file__).read_text(encoding=\"utf-8\")\n    classes = scan_classes()\n    log = simulate(classes)\n    meta_code = {\"label\": \"simulate_agent_log.py\", \"value\": code, \"type\": \"code\", \"lang\": \"python\"}\n    (OUT / \"classes.json\").write_text(json.dumps({\n        \"rows\": classes,\n        \"meta\": [meta_code, {\"label\": \"Input\", \"value\": \"shopcore/*.py (parsed with ast)\"}],\n    }, indent=0), encoding=\"utf-8\")\n    (OUT / \"agent_log.json\").write_text(json.dumps({\n        \"rows\": log,\n        \"meta\": [meta_code, {\"label\": \"Input\", \"value\": f\"classes.json, seed {SEED}, {DAYS} days to {END:%Y-%m-%d}\"},\n                 {\"label\": \"Note\", \"value\": \"Simulated: no real agents produced these events.\"}],\n    }, separators=(\",\", \":\")), encoding=\"utf-8\")\n    print(f\"{len(classes)} classes, {len(log)} events\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+"type": "code",
+"lang": "python"
+},
+{
+"label": "Input",
+"value": "shopcore/*.py (parsed with ast)"
+}
+]
+}
