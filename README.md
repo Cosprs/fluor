@@ -7,9 +7,11 @@
 
 <p align="center">See which AI agents are working on which classes of a codebase, and how hard.</p>
 
-![The class map: one tile per class, grouped by file, each ringed by the colors of the agents working on it](assets/class-map.png)
+![Replay of two weeks of agent activity on the class map: tiles light up in each agent's color as it reads or edits that class](assets/replay.gif)
 
-The centrepiece is a **class map**: one tile per class, grouped by file. Each agent has its own color, and a tile's ring is shared among the agents working on that class, blending where two agents meet (red and blue meet through purple). Heavier work gives a thicker ring and a stronger glow, so a quick read is faint and a large edit stands out. A replay plays the activity back over time, flashing tiles as agents act on them.
+The centrepiece is a **class map**: one tile per class, grouped by file. Each agent has its own color, and a tile's ring is shared among the agents working on that class, blending where two agents meet (red and blue meet through purple). Heavier work gives a thicker ring and a stronger glow, so a quick read is faint and a large edit stands out. A replay plays the activity back over time, flashing tiles as agents act on them (above, with simulated agents).
+
+![The class map over the whole period](assets/class-map.png)
 
 The dashboard also has an agent × class heatmap, activity per day, and per-agent and per-class tables (classes edited by 3+ agents are flagged as *Contested*).
 
