@@ -122,7 +122,7 @@
   <section class="agx-section" id="class-map">
     <div>
       <h2 class="agx-h2">Class map</h2>
-      <p class="agx-note">Each tile is a class in shopcore. Its ring takes the color of every agent working on it, blended where two agents meet, and each agent's arc is as long as its share of the work. A brighter ring and a stronger glow mean heavier work: a read counts 1, a test or review 2, and an edit 3 plus 1 for every 10 lines changed. Press Replay to watch the 14 days play back, with tiles flashing as agents act on them.</p>
+      <p class="agx-note">Each tile is a class in shopcore. Its ring takes the color of every agent working on it, blended where two agents meet, and each agent's arc is as long as its share of the work; an agent with under 8% of a class's work shows only when you point at the tile. A thicker ring and a stronger glow mean heavier work: a read counts 1, a test or review 2, and an edit 3 plus 1 for every 10 lines changed. Press Replay to watch the 14 days play back, with tiles flashing as agents act on them.</p>
     </div>
     <div class="cm-controls">
       <button type="button" class="cm-play" id="cm-play" aria-pressed="false">Replay</button>
@@ -214,9 +214,20 @@
   window.agx.pct = d3.format('.1%');
   window.agx.parseDay = d3.utcParse('%Y-%m-%d');
   window.agx.fmtDay = d3.utcFormat('%b %-d');
+  // Six vivid hues spread evenly around the color wheel (OKLCH), in wheel order,
+  // so neighbouring agents on a ring blend through real in-between colors.
+  window.agx.PALETTE = [
+    'oklch(0.68 0.20 25)',   // red
+    'oklch(0.78 0.16 75)',   // amber
+    'oklch(0.74 0.18 145)',  // green
+    'oklch(0.74 0.13 210)',  // cyan
+    'oklch(0.64 0.19 262)',  // blue
+    'oklch(0.66 0.21 320)',  // magenta
+  ];
   window.agx.agentColor = (agents) => {
     const m = new Map();
-    agents.forEach((a, i) => m.set(a, dash.colors[i % dash.colors.length]));
+    const P = window.agx.PALETTE;
+    agents.forEach((a, i) => m.set(a, P[i % P.length]));
     return m;
   };
   window.agx.setFocus = (agent) => {
@@ -615,21 +626,24 @@
     const TICK_MS = 90;             // real time per tick
     const DECAY = 8 * HOUR;         // how long a burst of work keeps glowing
     const REPLAY_FULL = 14;         // decayed weight that counts as full brightness
+    const MIN_SHARE = 0.08;         // smallest share of a class's work that gets an arc on its ring
     const eventWeight = (r) => (r.action === 'edit' ? 3 + (+r.lines_changed || 0) / 10 : r.action === 'read' ? 1 : 2);
     const cm = A.cm = A.cm || { mode: 'all', t: 0, playing: false, timer: null, start: 0, end: 0 };
     const space = CSS.supports('background', 'conic-gradient(in oklch, red, blue)') ? ' in oklch' : '';
 
     // Build a closed conic gradient: each agent holds a plateau of its color at the
     // middle of its arc, and neighbours blend into each other between plateaus.
+    // Colors stay fully opaque: dimming a hue on a dark ground turns orange into brown,
+    // so how much work a class got is shown by ring width and glow instead.
     A.ringGradient = (parts) => {
       if (!parts.length) return null;
-      const col = (p) => `color-mix(in oklab, ${p.color} ${Math.round(p.a * 100)}%, transparent)`;
+      const col = (p) => p.color;
       if (parts.length === 1) return `conic-gradient(from var(--cm-spin)${space}, ${col(parts[0])} 0deg 360deg)`;
       const total = d3.sum(parts, (p) => p.w);
       let acc = 0;
       const arcs = parts.map((p) => {
         const s = (p.w / total) * 360;
-        const mid = acc + s / 2, half = Math.max(4, s * 0.3);
+        const mid = acc + s / 2, half = s * 0.3;
         acc += s;
         return { c: col(p), a: mid - half, b: mid + half };
       });
@@ -780,21 +794,21 @@
             list.set(p.agent, p.weight);
           });
         }
-        const maxPair = cm.mode === 'replay' ? REPLAY_FULL / 2 : (d3.max(w.data, (p) => p.weight) || 1);
         const totals = new Map(Array.from(per, ([cls, m]) => [cls, d3.sum(m.values())]));
         const maxTotal = cm.mode === 'replay' ? REPLAY_FULL : (d3.max(totals.values()) || 1);
         made.lastParts = new Map();
 
         made.cells.forEach((o, cls) => {
           const m = per.get(cls) || new Map();
-          const parts = agents
+          const all = agents
             .filter((ag) => m.get(ag) > 0.05 && (!A.focus || A.focus === ag))
-            .map((ag) => {
-              const v = m.get(ag);
-              return { agent: ag, color: color.get(ag), w: v, a: Math.min(1, 0.28 + 0.72 * Math.sqrt(v / maxPair)) };
-            });
-          made.lastParts.set(cls, parts);
-          const total = d3.sum(parts, (p) => p.w);
+            .map((ag) => ({ agent: ag, color: color.get(ag), w: m.get(ag) }));
+          made.lastParts.set(cls, all);
+          const total = d3.sum(all, (p) => p.w);
+          // Agents with a sliver of the work would show as a stray dot on the ring:
+          // they stay in the tooltip but leave the ring to the main contributors.
+          const kept = all.filter((p) => p.w / total >= MIN_SHARE);
+          const parts = kept.length ? kept : all.slice().sort((x, y) => y.w - x.w).slice(0, 1);
           const k = Math.min(1, Math.sqrt(total / maxTotal));
           const g = A.ringGradient(parts);
           const cell = o.cell;
