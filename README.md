@@ -34,6 +34,8 @@ fluor --demo                  # the simulated sample above, no sessions needed
 fluor --out map.html --no-open
 ```
 
+Add `?at=0` to `?at=1000` to the page's address to open the replay on a given moment (`?at=500` is halfway), for example to share it.
+
 Without installing, `python -m fluor` from the clone does the same.
 
 ### Live
