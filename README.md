@@ -7,6 +7,8 @@
 
 <p align="center">See which AI agents are working on which classes of a codebase, and how hard.</p>
 
+<p align="center"><a href="https://cosprs.github.io/fluor/"><b>Try the live demo</b></a> · nothing to install</p>
+
 ![Replay of two weeks of agent activity on the class map: tiles light up in each agent's color as it reads or edits that class](assets/replay.gif)
 
 The centrepiece is a **class map**: one tile per class, grouped by file. Each agent has its own color, and a tile's ring is shared among the agents working on that class, blending where two agents meet (violet and cyan meet through blue). Heavier work gives a thicker ring and a stronger glow, so a quick read is faint and a large edit stands out. A replay plays the activity back over time, flashing tiles as agents act on them (above, with simulated agents).
@@ -96,6 +98,7 @@ Class and file names of the analysed project do appear in the page: review them 
 | `data/` | The sample data: class inventory (parsed from `shopcore/`) and simulated activity. |
 | `dashboard/index.html` | A richer dashboard (heatmap, daily activity, tables, *Contested* classes) that runs inside a Claude Data artifact; not standalone. `python -m fluor.ingest` writes its two data files. |
 | `assets/` | Logo, replay GIF and live stats GIF. |
+| `docs/` | The online demo (GitHub Pages), built with `python -m fluor --demo --out docs/index.html --no-open`. |
 
 ## Tests
 

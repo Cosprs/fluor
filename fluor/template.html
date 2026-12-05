@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>fluor · __FLUOR_TITLE__</title>
+<meta name="description" content="fluor: see which AI agents work on which classes of a codebase, and how hard.">
 <style>
   /* One deliberate dark look: the rings and glow read best on a dark ground. */
   @property --cm-spin { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
@@ -102,6 +103,9 @@
   footer { color: var(--dim); font-size: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
   /* A page opened on a precise moment (?at=) shows it at once, without the fade-in. */
   .frozen .glow, .frozen .body { transition: none; }
+  .demo-note { margin: -8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 13px; color: var(--muted); }
+  .demo-note a { color: var(--fg); font-weight: 600; text-decoration: none; border-bottom: 1px solid color-mix(in oklab, var(--fg) 35%, transparent); }
+  .demo-note a:hover, .demo-note a:focus-visible { border-bottom-color: var(--fg); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -112,6 +116,7 @@
     <div class="project" id="project"></div>
     <span class="badge" id="badge" hidden>Live</span>
   </header>
+  <p class="demo-note" id="demo-note" hidden><span>Demo: six simulated agents working on an example codebase.</span><a href="https://github.com/Cosprs/fluor">Run fluor on your own Claude Code sessions &rarr;</a></p>
   <p class="lede" id="lede"></p>
   <div class="bar" id="replay-bar">
     <button type="button" class="play" id="play" aria-pressed="false">Replay</button>
@@ -495,8 +500,10 @@
 
   $('foot').textContent = LIVE
     ? 'Live from this computer\'s Claude Code logs, served on 127.0.0.1 only. Only read and edit actions are shown: no prompts, replies or file contents.'
-    : `Built by fluor ${D.version} on ${new Date(D.generated).toLocaleString()} from ${D.sessions} Claude Code session${D.sessions === 1 ? '' : 's'}`
-      + (D.demo ? ' (simulated sample data)' : '') + '. Only read and edit actions are included: no prompts, replies or file contents. This file works offline and sends nothing anywhere.';
+    : D.demo
+      ? `Simulated sample data: six agents on the example shopcore codebase, built by fluor ${D.version}. With your own sessions, fluor shows only read and edit actions: no prompts, replies or file contents, and nothing leaves your computer.`
+      : `Built by fluor ${D.version} on ${new Date(D.generated).toLocaleString()} from ${D.sessions} Claude Code session${D.sessions === 1 ? '' : 's'}. Only read and edit actions are included: no prompts, replies or file contents. This file works offline and sends nothing anywhere.`;
+  $('demo-note').hidden = !D.demo;
 
   // ---------------------------------------------------------------- replay (snapshot page)
   if (!LIVE) {
@@ -571,6 +578,10 @@
   drawAll();
   // The map is built by script, so re-apply a #stats link once the page has its height.
   if (location.hash === '#stats') $('stats').scrollIntoView();
+  // The demo plays its replay once on arrival, so a first-time visitor sees the map come alive.
+  if (D.demo && at === null && !location.hash && events.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setTimeout(() => { if (!state.playing && state.mode === 'all') $('play').click(); }, 900);
+  }
 })();
 </script>
 </body>
